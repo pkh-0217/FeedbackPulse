@@ -75,6 +75,10 @@ export function saveSettings(s: Settings): void {
   backend.setItem(SETTINGS_KEY, JSON.stringify(s));
 }
 
+export function removeSettings(): void {
+  backend.removeItem(SETTINGS_KEY);
+}
+
 export function loadHistory(): HistoryEntry[] {
   const raw = backend.getItem(HISTORY_KEY);
   if (raw === null) return [];
