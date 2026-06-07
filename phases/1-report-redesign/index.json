@@ -7,7 +7,8 @@
       "name": "report-schema-v2",
       "status": "completed",
       "started_at": "2026-06-07T23:45:00+0900",
-      "summary": "Report/AnalysisOutput을 v2로 전환(summary 신설, strengths/actionItems를 label+detail, improvements→actionItems+priority, keywords→{text,mentionCount}). sampleReport·ANALYSIS_SCHEMA·소비처를 v2로 갱신하고 loadHistory가 구 스키마 항목을 폐기. build/test(191)/lint green."
+      "summary": "Report/AnalysisOutput을 v2로 전환(summary 신설, strengths/actionItems를 label+detail, improvements→actionItems+priority, keywords→{text,mentionCount}). sampleReport·ANALYSIS_SCHEMA·소비처를 v2로 갱신하고 loadHistory가 구 스키마 항목을 폐기. build/test(191)/lint green.",
+      "completed_at": "2026-06-07T23:53:20+0900"
     },
     {
       "step": 1,
