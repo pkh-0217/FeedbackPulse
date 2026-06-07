@@ -77,7 +77,10 @@
     {
       "step": 9,
       "name": "app-integration",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-06-07T17:27:44+0900",
+      "summary": "src/fixtures/sampleReport.ts(SAMPLE_META/REPORT/ANALYZED_AT/COMMENT_COUNT — Report 타입 그대로, videoId sample00000) + App.tsx 전체 조립(useSettings/useHistory/useAnalysis 연결, max-w-5xl 헤더+설정아이콘 dot, 키 미설정 가드 안내+URL 보존, view 상태로 sample/history/라이브 전환, done 1회 crypto.randomUUID 히스토리 저장·STORAGE_FULL은 Toast, 샘플은 파이프라인 미경유·미저장 isSample 직접 렌더, 히스토리 클릭 시 저장 리포트 즉시 표시·다시분석은 start 재실행, ErrorBanner retry/retryAnalysisOnly/openSettings 연결, storageAvailable false 배너, 복사 Toast). 통합 테스트 6케이스(키가드+URL보존/정상분석+addHistory 1회/샘플 배너+미저장/히스토리 클릭 서비스 미호출/분석 실패 ErrorBanner/타이틀). AC 3종(test 188통과/build dist 생성/lint) 통과. 아키텍처 체크: fetch는 youtube.ts·SDK는 claude.ts·localStorage는 storage.ts에만, sk-ant 하드코딩 없음.",
+      "completed_at": "2026-06-07T17:33:00+0900"
     }
   ],
   "created_at": "2026-06-07T16:49:08+0900"
