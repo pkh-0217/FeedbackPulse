@@ -4,6 +4,7 @@ import type { ModelId } from '../types/settings';
 import { reportToText } from '../lib/reportToText';
 import { SentimentChart } from './SentimentChart';
 import { StrengthsCard } from './StrengthsCard';
+import { ActionItemsCard } from './ActionItemsCard';
 import { KeywordChart } from './KeywordChart';
 import { CommentQuote } from './CommentQuote';
 import { SampleReportBanner } from './SampleReportBanner';
@@ -126,14 +127,8 @@ export function ReportView({
       <SentimentChart sentiment={report.sentiment} />
 
       <div className="grid gap-8 md:grid-cols-2">
-        <StrengthsCard
-          title="강점"
-          items={report.strengths.map((s) => `${s.label} — ${s.detail}`)}
-        />
-        <StrengthsCard
-          title="액션 아이템"
-          items={report.actionItems.map((a) => `${a.label} — ${a.detail}`)}
-        />
+        <StrengthsCard strengths={report.strengths} />
+        <ActionItemsCard actionItems={report.actionItems} />
       </div>
 
       <KeywordChart keywords={report.keywords} />

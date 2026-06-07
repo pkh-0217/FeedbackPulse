@@ -37,7 +37,10 @@
     {
       "step": 4,
       "name": "insight-components",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-06-07T23:59:47+0900",
+      "summary": "StrengthsCard를 {strengths} 전용 카드로 개편(label/detail 2단 + green 체크 아이콘). ActionItemsCard 신규(label/detail + 우선순위 뱃지 높음/중간/낮음 색+텍스트 병기, 입력 순서 유지, amber 액센트). KpiCards 신규(Report+analyzedCommentCount 파생만 — 긍정률 round·부정>긍정 red·high 개수·TOP 키워드, 4열/2×2, 합계 0 방어). ReportView 호출부 최소 스왑. TDD. build/test(219)/lint green.",
+      "completed_at": "2026-06-08T00:02:30+0900"
     },
     {
       "step": 5,
