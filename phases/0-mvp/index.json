@@ -64,7 +64,7 @@
       "status": "completed",
       "started_at": "2026-06-07T17:15:43+0900",
       "summary": "src/components 리포트 렌더링 7종 (TDD, 서비스 직접 호출 없이 props/콜백만): SentimentChart(순수 div/CSS 가로 스택 바·라이브러리 금지 ADR-007, 긍정#22c55e/부정#ef4444/중립#525252, 색+한국어 라벨+개수(천단위)/비율 병기, 합계0 NaN 없이 0%) / StrengthsCard({title,items} 공용 리스트·개수 변동 견딤) / KeywordList({keywords} 무채색 태그) / CommentQuote({comment,videoId} 원문 그대로+좋아요+감성색·텍스트+토픽, 전체가 watch?v={id}&lc={commentId} 딥링크 target=_blank rel=noopener) / Skeleton(animate-pulse 섹션 플레이스홀더) / SampleReportBanner({onAnalyzeMine} 앰버 배너+내 영상 분석하기) / ReportView(props: report,meta,analyzedAt,analyzedCommentCount,model,lowReliability?,isSample?,onAnalyzeMine?,onCopied? — 썸네일/제목링크/채널/UTC일시/댓글수/모델 헤더, reportToText→navigator.clipboard.writeText 복사 후 onCopied(ok), lowReliability 앰버 배너·isSample 샘플 배너 조건부, space-y-8+fade-in 0.4s). index.css에 fp-fade-in 키프레임+.animate-fade-in 추가. TDD 10케이스(SentimentChart 3/CommentQuote 2/ReportView 5). AC 3종(test 155통과/build/lint) 통과.",
-      "completed_at": "2026-06-07T17:19:40+0900"
+      "completed_at": "2026-06-07T17:20:11+0900"
     },
     {
       "step": 8,
