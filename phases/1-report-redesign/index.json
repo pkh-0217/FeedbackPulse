@@ -64,7 +64,7 @@
       "status": "completed",
       "started_at": "2026-06-08T00:09:41+0900",
       "summary": "Phase 전체 감사 — 교정 불필요. AC green(build·test 227·lint). 아키텍처: fetch는 youtube.ts에만/OpenAI SDK는 openai.ts에만/localStorage는 storage.ts에만(나머지 hit은 주석·import), sk- 하드코딩 0, 에러 메시지 맵은 ErrorBanner에만, 백엔드/.env 없음. v1 잔재: improvements 실사용 0(주석+의도적 폐기 테스트 fixture만), KeywordList 0. docs-코드 일치: types/report.ts=ARCHITECTURE v2, ReportView 순서=PRD F2(총평→KPI→도넛→키워드 막대→강점/액션→대표 댓글), 차트 라이브러리 무(순수 SVG/CSS), 안티패턴(backdrop-filter/blur-3xl/purple·violet·indigo) 0, sampleReport가 summary/mentionCount/priority 포함 6섹션 충족.",
-      "completed_at": "2026-06-08T00:12:30+0900"
+      "completed_at": "2026-06-08T00:11:39+0900"
     }
   ],
   "created_at": "2026-06-07T23:45:00+0900"
