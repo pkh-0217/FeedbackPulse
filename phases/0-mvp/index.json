@@ -56,7 +56,7 @@
       "status": "completed",
       "started_at": "2026-06-07T17:10:03+0900",
       "summary": "src/hooks 3종 (TDD, services만 경유·전역 스토어 없이 useState/useRef): useSettings()→{settings: Settings|null, save(next): Promise<void>, clearKeys(), validation: {youtube,anthropic: KeyValidation}, storageAvailable} — save는 즉시 saveSettings 후 validateYoutubeKey/validateAnthropicKey 병렬 검증(checking→valid/invalid, false·throw 모두 invalid, 검증 실패해도 저장 수행 ADR-012), clearKeys는 removeSettings(신규 추가)+null 리셋. useHistory()→{entries, add(e):{storageFailed}, remove(id), clear()} — 변이 후 loadHistory 재동기화, STORAGE_FULL은 플래그로 흡수. useAnalysis(settings)→{state: AnalysisState(idle|fetching{fetched}|analyzing{stats}|done{report,meta,lowReliability,analyzedCommentCount}|error{error,canRetryAnalysisOnly}), start, retryAnalysisOnly, cancel, reset} — parseVideoId→fetchVideoMeta→fetchComments(onProgress)→preprocess→analyzeComments, AbortController 1개 전파, 분석 단계 실패만 canRetryAnalysisOnly:true(전처리 댓글 ref 보존), ABORTED는 idle 조용히 복귀, 이중 실행 방지(runningRef), unmount 시 abort. TDD 27케이스(useSettings 9/useHistory 5/useAnalysis 13). AC 3종(test 145통과/build/lint) 통과.",
-      "completed_at": "2026-06-07T17:15:30+0900"
+      "completed_at": "2026-06-07T17:15:43+0900"
     },
     {
       "step": 7,
