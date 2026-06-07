@@ -14,9 +14,24 @@ const meta: VideoMeta = {
 
 const report: Report = {
   sentiment: { positive: 100, negative: 60, neutral: 40 },
-  strengths: ['편집이 깔끔하다', '설명이 명확하다', '음질이 좋다'],
-  improvements: ['영상이 조금 길다', '자막이 없다', '인트로가 길다'],
-  keywords: ['편집', '설명', '음질', '자막', '길이'],
+  summary: '전반적으로 긍정적인 반응이지만 자막에 대한 요청이 있습니다.',
+  strengths: [
+    { label: '편집', detail: '편집이 깔끔하다' },
+    { label: '설명', detail: '설명이 명확하다' },
+    { label: '음질', detail: '음질이 좋다' },
+  ],
+  actionItems: [
+    { label: '길이', detail: '영상이 조금 길다', priority: 'high' },
+    { label: '자막', detail: '자막이 없다', priority: 'medium' },
+    { label: '인트로', detail: '인트로가 길다', priority: 'low' },
+  ],
+  keywords: [
+    { text: '편집', mentionCount: 10 },
+    { text: '설명', mentionCount: 8 },
+    { text: '음질', mentionCount: 6 },
+    { text: '자막', mentionCount: 4 },
+    { text: '길이', mentionCount: 2 },
+  ],
   representativeComments: [
     {
       commentId: 'cmt1',

@@ -39,9 +39,22 @@ function makeEntry(id: string): HistoryEntry {
     model: 'gpt-5.1',
     report: {
       sentiment: { positive: 30, negative: 5, neutral: 7 },
-      strengths: ['강점1', '강점2', '강점3'],
-      improvements: ['개선1', '개선2', '개선3'],
-      keywords: ['키워드1', '키워드2', '키워드3', '키워드4', '키워드5'],
+      summary: `${id} 영상의 총평`,
+      strengths: [
+        { label: '강점1', detail: '강점1 상세' },
+        { label: '강점2', detail: '강점2 상세' },
+        { label: '강점3', detail: '강점3 상세' },
+      ],
+      actionItems: [
+        { label: '액션1', detail: '액션1 상세', priority: 'high' },
+        { label: '액션2', detail: '액션2 상세', priority: 'medium' },
+        { label: '액션3', detail: '액션3 상세', priority: 'low' },
+      ],
+      keywords: [
+        { text: '키워드1', mentionCount: 9 },
+        { text: '키워드2', mentionCount: 7 },
+        { text: '키워드3', mentionCount: 5 },
+      ],
       representativeComments: [
         {
           commentId: 'c1',
@@ -126,6 +139,29 @@ describe('storage service', () => {
       localStorage.setItem(HISTORY_KEY, JSON.stringify({ not: 'array' }));
       expect(loadHistory()).toEqual([]);
       expect(localStorage.getItem(HISTORY_KEY)).toBeNull();
+    });
+
+    it('discards v1 (pre-redesign) report entries, keeping only v2 entries (ADR-015)', () => {
+      const v2Entry = makeEntry('v2');
+      const v1Entry = {
+        id: 'v1',
+        meta: makeEntry('v1').meta,
+        analyzedAt: '2026-06-01T00:00:00.000Z',
+        analyzedCommentCount: 30,
+        model: 'gpt-5.1',
+        report: {
+          sentiment: { positive: 10, negative: 2, neutral: 3 },
+          strengths: ['구 스키마 강점'],
+          improvements: ['구 스키마 개선점'],
+          keywords: ['구', '스키마'],
+          representativeComments: [],
+        },
+      };
+      // 신·구 항목을 섞어 저장 (구 항목은 summary·actionItems가 없다).
+      localStorage.setItem(HISTORY_KEY, JSON.stringify([v2Entry, v1Entry]));
+
+      const list = loadHistory();
+      expect(list.map((e) => e.id)).toEqual(['v2']);
     });
 
     it('puts newest entry first', () => {

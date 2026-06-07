@@ -126,11 +126,17 @@ export function ReportView({
       <SentimentChart sentiment={report.sentiment} />
 
       <div className="grid gap-8 md:grid-cols-2">
-        <StrengthsCard title="강점" items={report.strengths} />
-        <StrengthsCard title="개선점" items={report.improvements} />
+        <StrengthsCard
+          title="강점"
+          items={report.strengths.map((s) => `${s.label} — ${s.detail}`)}
+        />
+        <StrengthsCard
+          title="액션 아이템"
+          items={report.actionItems.map((a) => `${a.label} — ${a.detail}`)}
+        />
       </div>
 
-      <KeywordList keywords={report.keywords} />
+      <KeywordList keywords={report.keywords.map((k) => k.text)} />
 
       <section className="space-y-3">
         <h2 className="text-sm font-medium uppercase tracking-wide text-neutral-400">

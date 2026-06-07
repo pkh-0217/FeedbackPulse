@@ -45,9 +45,13 @@ const COMMENTS: Comment[] = [
 
 const REPORT: Report = {
   sentiment: { positive: 3, negative: 0, neutral: 0 },
-  strengths: ['친절한 설명'],
-  improvements: ['자막 추가'],
-  keywords: ['설명', '도움'],
+  summary: '전반적으로 긍정적입니다.',
+  strengths: [{ label: '친절한 설명', detail: '설명이 친절함' }],
+  actionItems: [{ label: '자막 추가', detail: '자막이 없음', priority: 'high' }],
+  keywords: [
+    { text: '설명', mentionCount: 5 },
+    { text: '도움', mentionCount: 3 },
+  ],
   representativeComments: [],
 };
 

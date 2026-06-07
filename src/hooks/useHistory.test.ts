@@ -30,8 +30,9 @@ const META: VideoMeta = {
 };
 const REPORT: Report = {
   sentiment: { positive: 1, negative: 0, neutral: 0 },
+  summary: '',
   strengths: [],
-  improvements: [],
+  actionItems: [],
   keywords: [],
   representativeComments: [],
 };

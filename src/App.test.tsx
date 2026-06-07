@@ -72,9 +72,13 @@ const COMMENTS: Comment[] = Array.from({ length: 12 }, (_, i) => ({
 
 const REPORT: Report = {
   sentiment: { positive: 8, negative: 1, neutral: 3 },
-  strengths: ['친절한 설명이 강점입니다'],
-  improvements: ['자막을 추가해 주세요'],
-  keywords: ['설명', '도움'],
+  summary: '전반적으로 긍정적인 반응입니다.',
+  strengths: [{ label: '친절한 설명이 강점입니다', detail: '설명이 친절합니다' }],
+  actionItems: [{ label: '자막 추가', detail: '자막을 추가해 주세요', priority: 'high' }],
+  keywords: [
+    { text: '설명', mentionCount: 5 },
+    { text: '도움', mentionCount: 3 },
+  ],
   representativeComments: [],
 };
 
@@ -84,7 +88,7 @@ const HISTORY_ENTRY: HistoryEntry = {
   analyzedAt: '2026-05-01T00:00:00.000Z',
   analyzedCommentCount: 10,
   model: 'gpt-5.1',
-  report: { ...REPORT, strengths: ['히스토리에 저장된 강점'] },
+  report: { ...REPORT, strengths: [{ label: '히스토리에 저장된 강점', detail: '저장된 상세' }] },
 };
 
 beforeEach(() => {
@@ -126,7 +130,7 @@ describe('App', () => {
     await userEvent.click(screen.getByRole('button', { name: '분석' }));
 
     await waitFor(() => {
-      expect(screen.getByText('친절한 설명이 강점입니다')).toBeInTheDocument();
+      expect(screen.getByText(/친절한 설명이 강점입니다/)).toBeInTheDocument();
     });
     expect(h.fetchVideoMeta).toHaveBeenCalledOnce();
     expect(h.analyzeComments).toHaveBeenCalledOnce();
@@ -151,7 +155,7 @@ describe('App', () => {
 
     await userEvent.click(screen.getByText('저장된 히스토리 영상'));
 
-    expect(await screen.findByText('히스토리에 저장된 강점')).toBeInTheDocument();
+    expect(await screen.findByText(/히스토리에 저장된 강점/)).toBeInTheDocument();
     expect(h.fetchVideoMeta).not.toHaveBeenCalled();
     expect(h.analyzeComments).not.toHaveBeenCalled();
   });

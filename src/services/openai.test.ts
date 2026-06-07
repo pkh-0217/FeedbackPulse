@@ -72,9 +72,24 @@ const COMMENTS: Comment[] = [
 function baseOutput(): AnalysisOutput {
   return {
     sentiment: { positive: 2, negative: 1, neutral: 0 },
-    strengths: ['편집이 깔끔함', '주제가 명확함', '설명이 친절함'],
-    improvements: ['음향 개선', '자막 추가', '길이 조절'],
-    keywords: ['편집', '음향', '설명', '주제', '자막'],
+    summary: '전반적으로 긍정적인 반응입니다.',
+    strengths: [
+      { label: '깔끔한 편집', detail: '편집이 깔끔함' },
+      { label: '명확한 주제', detail: '주제가 명확함' },
+      { label: '친절한 설명', detail: '설명이 친절함' },
+    ],
+    actionItems: [
+      { label: '음향 개선', detail: '음향이 작음', priority: 'high' },
+      { label: '자막 추가', detail: '자막이 없음', priority: 'medium' },
+      { label: '길이 조절', detail: '영상이 김', priority: 'low' },
+    ],
+    keywords: [
+      { text: '편집', mentionCount: 10 },
+      { text: '음향', mentionCount: 8 },
+      { text: '설명', mentionCount: 6 },
+      { text: '주제', mentionCount: 4 },
+      { text: '자막', mentionCount: 2 },
+    ],
     representativeComments: [
       { sourceIndex: 0, sentiment: 'positive', topic: '편집' },
       { sourceIndex: 1, sentiment: 'negative', topic: '음향' },
@@ -138,7 +153,7 @@ describe('openai service', () => {
 
       expect(report.sentiment).toEqual({ positive: 2, negative: 1, neutral: 0 });
       expect(report.strengths).toHaveLength(3);
-      expect(report.keywords).toContain('편집');
+      expect(report.keywords.map((k) => k.text)).toContain('편집');
       expect(report.representativeComments).toEqual([
         {
           commentId: 'c0',

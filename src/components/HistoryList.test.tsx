@@ -18,8 +18,9 @@ const entry: HistoryEntry = {
   model: 'gpt-5.1',
   report: {
     sentiment: { positive: 10, negative: 2, neutral: 3 },
+    summary: '',
     strengths: [],
-    improvements: [],
+    actionItems: [],
     keywords: [],
     representativeComments: [],
   },

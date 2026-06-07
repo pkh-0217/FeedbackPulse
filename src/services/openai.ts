@@ -10,10 +10,10 @@ import { AppError, appError } from '../types/errors';
 
 const MAX_COMPLETION_TOKENS = 16000;
 
-// 구조화 출력 스키마 — AnalysisOutput 타입과 1:1 (ADR-004).
+// 구조화 출력 스키마 — AnalysisOutput 타입과 1:1, 스키마 v2 (ADR-004, ADR-015).
 // strict 모드 요건: 모든 객체에 required 전체 나열 + additionalProperties: false.
 // 배열 길이 제약(minItems 등)은 지원하지 않으므로 개수 범위
-// (강점/개선점 3~7, 키워드 5~10, 대표 댓글 4~8)는 프롬프트로 지시한다.
+// (강점/액션 아이템 3~7, 키워드 5~10, 대표 댓글 4~8)는 프롬프트로 지시한다.
 const ANALYSIS_SCHEMA: Record<string, unknown> = {
   type: 'object',
   properties: {
@@ -27,9 +27,44 @@ const ANALYSIS_SCHEMA: Record<string, unknown> = {
       required: ['positive', 'negative', 'neutral'],
       additionalProperties: false,
     },
-    strengths: { type: 'array', items: { type: 'string' } },
-    improvements: { type: 'array', items: { type: 'string' } },
-    keywords: { type: 'array', items: { type: 'string' } },
+    summary: { type: 'string' },
+    strengths: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string' },
+          detail: { type: 'string' },
+        },
+        required: ['label', 'detail'],
+        additionalProperties: false,
+      },
+    },
+    actionItems: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          label: { type: 'string' },
+          detail: { type: 'string' },
+          priority: { type: 'string', enum: ['high', 'medium', 'low'] },
+        },
+        required: ['label', 'detail', 'priority'],
+        additionalProperties: false,
+      },
+    },
+    keywords: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          text: { type: 'string' },
+          mentionCount: { type: 'integer' },
+        },
+        required: ['text', 'mentionCount'],
+        additionalProperties: false,
+      },
+    },
     representativeComments: {
       type: 'array',
       items: {
@@ -44,7 +79,7 @@ const ANALYSIS_SCHEMA: Record<string, unknown> = {
       },
     },
   },
-  required: ['sentiment', 'strengths', 'improvements', 'keywords', 'representativeComments'],
+  required: ['sentiment', 'summary', 'strengths', 'actionItems', 'keywords', 'representativeComments'],
   additionalProperties: false,
 };
 
@@ -56,9 +91,12 @@ const SYSTEM_PROMPT = [
   '- 댓글은 "[index] (👍 likeCount) text" 형식의 번호 목록으로 제공됩니다.',
   '- 대표 댓글(representativeComments)은 본문을 다시 쓰지 말고 해당 댓글의 index를 sourceIndex로만 반환하세요. 원문은 시스템이 복원합니다.',
   '- sentiment의 positive + negative + neutral 합계는 분석한 댓글 수와 같아야 합니다.',
-  '- strengths와 improvements는 각각 3~7개, keywords는 5~10개, representativeComments는 4~8개를 반환하세요.',
-  '- improvements는 실행 가능한 구체적 개선 제안이어야 합니다.',
-  '- 분석 결과(strengths, improvements, keywords, topic)는 댓글의 언어와 무관하게 반드시 한국어로 작성하세요.',
+  '- summary는 전체 반응을 종합한 2~3문장 총평입니다.',
+  '- strengths와 actionItems는 각각 3~7개, keywords는 5~10개, representativeComments는 4~8개를 반환하세요.',
+  '- strengths/actionItems의 label은 5~15자 명사형 요약, detail은 근거·부연 1~2문장으로 작성하세요.',
+  '- actionItems는 실행 가능한 구체적 개선 제안이며, priority는 영향도 기준 high/medium/low로 부여하세요.',
+  '- keywords는 의미 단위로 집계하고(동의어·표현 변형은 하나로 묶음), mentionCount에 언급 횟수를 담으세요.',
+  '- 분석 결과(summary, strengths, actionItems, keywords, topic)는 댓글의 언어와 무관하게 반드시 한국어로 작성하세요.',
 ].join('\n');
 
 // SDK 타입 예외/취소를 일관되게 AppError로 변환한다. 원본은 cause로 보존.
@@ -120,8 +158,9 @@ function toReport(output: AnalysisOutput, comments: Comment[]): Report {
 
   return {
     sentiment: output.sentiment,
+    summary: output.summary,
     strengths: output.strengths,
-    improvements: output.improvements,
+    actionItems: output.actionItems,
     keywords: output.keywords,
     representativeComments,
   };

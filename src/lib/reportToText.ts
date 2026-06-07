@@ -59,17 +59,17 @@ export function reportToText(
 
   lines.push('## 강점');
   lines.push('');
-  for (const s of report.strengths) lines.push(`- ${s}`);
+  for (const s of report.strengths) lines.push(`- ${s.label} — ${s.detail}`);
   lines.push('');
 
-  lines.push('## 개선점');
+  lines.push('## 액션 아이템');
   lines.push('');
-  for (const s of report.improvements) lines.push(`- ${s}`);
+  for (const a of report.actionItems) lines.push(`- ${a.label} — ${a.detail}`);
   lines.push('');
 
   lines.push('## 키워드');
   lines.push('');
-  lines.push(report.keywords.join(', '));
+  lines.push(report.keywords.map((k) => k.text).join(', '));
   lines.push('');
 
   lines.push('## 대표 댓글');

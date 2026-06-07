@@ -85,6 +85,12 @@ export function removeSettings(): void {
   backend.removeItem(SETTINGS_KEY);
 }
 
+// 리포트 스키마 v2 항목인지 판정 (ADR-015). 구 스키마(improvements/string[] keywords)는 summary·actionItems가 없다.
+function isCurrentSchemaEntry(e: HistoryEntry): boolean {
+  const report = (e as { report?: { summary?: unknown; actionItems?: unknown } }).report;
+  return typeof report?.summary === 'string' && Array.isArray(report?.actionItems);
+}
+
 export function loadHistory(): HistoryEntry[] {
   const raw = backend.getItem(HISTORY_KEY);
   if (raw === null) return [];
@@ -94,7 +100,8 @@ export function loadHistory(): HistoryEntry[] {
       backend.removeItem(HISTORY_KEY);
       return [];
     }
-    return parsed as HistoryEntry[];
+    // 구 스키마(v1) 리포트 항목은 폐기 — 마이그레이션하지 않음 (ADR-015, settings v1 폐기와 동일 전례).
+    return (parsed as HistoryEntry[]).filter(isCurrentSchemaEntry);
   } catch {
     backend.removeItem(HISTORY_KEY);
     return [];

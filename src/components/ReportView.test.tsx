@@ -8,9 +8,22 @@ import type { VideoMeta } from '../types/comment';
 
 const report: Report = {
   sentiment: { positive: 10, negative: 2, neutral: 3 },
-  strengths: ['강점 항목 1', '강점 항목 2', '강점 항목 3'],
-  improvements: ['개선 항목 1', '개선 항목 2', '개선 항목 3'],
-  keywords: ['키워드A', '키워드B', '키워드C'],
+  summary: '전반적으로 긍정적인 반응입니다.',
+  strengths: [
+    { label: '강점 항목 1', detail: '강점 상세 1' },
+    { label: '강점 항목 2', detail: '강점 상세 2' },
+    { label: '강점 항목 3', detail: '강점 상세 3' },
+  ],
+  actionItems: [
+    { label: '개선 항목 1', detail: '개선 상세 1', priority: 'high' },
+    { label: '개선 항목 2', detail: '개선 상세 2', priority: 'medium' },
+    { label: '개선 항목 3', detail: '개선 상세 3', priority: 'low' },
+  ],
+  keywords: [
+    { text: '키워드A', mentionCount: 5 },
+    { text: '키워드B', mentionCount: 3 },
+    { text: '키워드C', mentionCount: 1 },
+  ],
   representativeComments: [
     {
       commentId: 'c1',
@@ -49,9 +62,9 @@ describe('ReportView', () => {
     expect(screen.getByText(/2026\.06\.07 14:30/)).toBeInTheDocument();
     expect(screen.getByText('gpt-5.1')).toBeInTheDocument();
 
-    // 4 섹션
-    expect(screen.getByText('강점 항목 1')).toBeInTheDocument();
-    expect(screen.getByText('개선 항목 1')).toBeInTheDocument();
+    // 4 섹션 (강점/액션 아이템은 label — detail 형태로 렌더)
+    expect(screen.getByText(/강점 항목 1/)).toBeInTheDocument();
+    expect(screen.getByText(/개선 항목 1/)).toBeInTheDocument();
     expect(screen.getByText('키워드A')).toBeInTheDocument();
     expect(screen.getByText('대표 댓글 원문')).toBeInTheDocument();
   });
