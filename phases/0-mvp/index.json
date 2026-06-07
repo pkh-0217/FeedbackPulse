@@ -69,7 +69,10 @@
     {
       "step": 8,
       "name": "shell-components",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-06-07T17:20:12+0900",
+      "summary": "src/components 셸/입력 6종 (TDD, props/콜백 기반·훅 미연결): ErrorBanner(AppErrorCode 17개→사용자 메시지·액션 매핑이 앱 전체에서 이 파일에만 존재 ADR-008, 원인+다음행동·기술용어 금지, 키오류→설정 열기+발급 가이드 링크·retryable→다시 시도(onRetryAnalysisOnly 있으면 분석만 다시 시도)·CLAUDE_CREDIT→콘솔 링크·UNKNOWN→cause 요약, ABORTED는 null 렌더) / Toast({message,onDone} 하단우측 고정·4초 후 onDone) / UrlInputForm({busy,onSubmit,onCancel,initialUrl} 마운트 자동포커스·parseVideoId 인라인 검증·빈입력은 무에러·busy 시 분석 비활성+취소) / ProgressSteps({state} AnalysisState 타입만 import, fetching n/300·analyzing 수집통계(댓글수/총좋아요/최다좋아요댓글), aria-live=polite) / SettingsPanel({settings,validation,onSave,onClearKeys,onClose} 키2개 password+보기토글·필드별 검증상태(확인중/연결됨/연결불가)·모델 라디오3 PRD문구·발급링크·프라이버시·공용PC 경고·키삭제 확인1회) / HistoryList({entries,onSelect,onReanalyze,onRemove,onClearAll,onShowSample} 썸네일·제목·채널·UTC일시·감성 미니바·다시분석/삭제·전체삭제 확인1회·빈상태+샘플링크). TDD 28케이스(ErrorBanner 9/UrlInputForm 7/Toast 2/SettingsPanel 6/HistoryList 4). AC 3종(test 183통과/build/lint) 통과.",
+      "completed_at": "2026-06-07T17:31:00+0900"
     },
     {
       "step": 9,
