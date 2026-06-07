@@ -4,7 +4,7 @@ import type { ModelId } from '../types/settings';
 import { reportToText } from '../lib/reportToText';
 import { SentimentChart } from './SentimentChart';
 import { StrengthsCard } from './StrengthsCard';
-import { KeywordList } from './KeywordList';
+import { KeywordChart } from './KeywordChart';
 import { CommentQuote } from './CommentQuote';
 import { SampleReportBanner } from './SampleReportBanner';
 
@@ -136,7 +136,7 @@ export function ReportView({
         />
       </div>
 
-      <KeywordList keywords={report.keywords.map((k) => k.text)} />
+      <KeywordChart keywords={report.keywords} />
 
       <section className="space-y-3">
         <h2 className="text-sm font-medium uppercase tracking-wide text-neutral-400">
