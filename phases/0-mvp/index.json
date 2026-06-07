@@ -29,7 +29,10 @@
     {
       "step": 3,
       "name": "storage-service",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-06-07T16:57:19+0900",
+      "summary": "src/services/storage.ts (localStorage 래퍼, 키 fp:settings/fp:history, HistoryEntry 인터페이스를 이 파일에서 정의·export): isStorageAvailable(프로브 1회) / loadSettings·loadHistory(throw 금지, 손상 JSON·비배열 시 키 제거 후 null·[]) / saveSettings / addHistory(최신 앞, 20개 캡, Quota 시 오래된 항목 퇴거 최대 3회 재시도 후 STORAGE_FULL) / removeHistory / clearHistory. 사용 불가 시 인메모리 Map 폴백. TDD 15케이스. AC 3종(test 80통과/build/lint) 통과.",
+      "completed_at": "2026-06-07T17:00:30+0900"
     },
     {
       "step": 4,
