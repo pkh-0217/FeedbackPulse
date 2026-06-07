@@ -188,6 +188,82 @@ describe('openai service', () => {
       expect(report.representativeComments.map((c) => c.commentId)).toEqual(['c0', 'c1']);
     });
 
+    it('passes summary, strengths/actionItems label+detail, priority, and keyword mentionCount through to the Report', async () => {
+      h.createMock.mockResolvedValue(completion(baseOutput()));
+
+      const report = await analyzeComments(input());
+
+      expect(report.summary).toBe('전반적으로 긍정적인 반응입니다.');
+      expect(report.strengths[0]).toEqual({ label: '깔끔한 편집', detail: '편집이 깔끔함' });
+      expect(report.actionItems[0]).toEqual({
+        label: '음향 개선',
+        detail: '음향이 작음',
+        priority: 'high',
+      });
+      expect(report.keywords[0]).toEqual({ text: '편집', mentionCount: 10 });
+    });
+
+    it('sorts keywords by mentionCount descending and truncates to 10 (LLM 정렬·개수 불신, ADR-015)', async () => {
+      const output = baseOutput();
+      // 12개, 뒤섞인 순서로 반환.
+      output.keywords = [
+        { text: 'k3', mentionCount: 3 },
+        { text: 'k12', mentionCount: 12 },
+        { text: 'k7', mentionCount: 7 },
+        { text: 'k1', mentionCount: 1 },
+        { text: 'k10', mentionCount: 10 },
+        { text: 'k5', mentionCount: 5 },
+        { text: 'k11', mentionCount: 11 },
+        { text: 'k2', mentionCount: 2 },
+        { text: 'k9', mentionCount: 9 },
+        { text: 'k4', mentionCount: 4 },
+        { text: 'k8', mentionCount: 8 },
+        { text: 'k6', mentionCount: 6 },
+      ];
+      h.createMock.mockResolvedValue(completion(output));
+
+      const report = await analyzeComments(input());
+
+      expect(report.keywords).toHaveLength(10);
+      expect(report.keywords.map((k) => k.mentionCount)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+    });
+
+    it('sorts actionItems high → medium → low, preserving original order within a priority', async () => {
+      const output = baseOutput();
+      output.actionItems = [
+        { label: 'L1', detail: 'd', priority: 'low' },
+        { label: 'M1', detail: 'd', priority: 'medium' },
+        { label: 'H1', detail: 'd', priority: 'high' },
+        { label: 'L2', detail: 'd', priority: 'low' },
+        { label: 'H2', detail: 'd', priority: 'high' },
+        { label: 'M2', detail: 'd', priority: 'medium' },
+      ];
+      h.createMock.mockResolvedValue(completion(output));
+
+      const report = await analyzeComments(input());
+
+      expect(report.actionItems.map((a) => a.label)).toEqual(['H1', 'H2', 'M1', 'M2', 'L1', 'L2']);
+    });
+
+    it('includes summary, actionItems (with priority enum), and keyword mentionCount in the response_format schema', async () => {
+      h.createMock.mockResolvedValue(completion(baseOutput()));
+
+      await analyzeComments(input());
+
+      const [body] = h.createMock.mock.calls[0] as [Record<string, unknown>];
+      const responseFormat = body.response_format as {
+        json_schema: { schema: { properties: Record<string, { items?: { properties?: Record<string, unknown> } }>; required: string[] } };
+      };
+      const schema = responseFormat.json_schema.schema;
+      expect(schema.required).toContain('summary');
+      expect(schema.required).toContain('actionItems');
+      expect(schema.properties.summary).toMatchObject({ type: 'string' });
+      expect(schema.properties.actionItems.items?.properties).toHaveProperty('priority');
+      expect(schema.properties.actionItems.items?.properties).toHaveProperty('label');
+      expect(schema.properties.actionItems.items?.properties).toHaveProperty('detail');
+      expect(schema.properties.keywords.items?.properties).toHaveProperty('mentionCount');
+    });
+
     it('returns a Report with empty representativeComments when all indices are invalid', async () => {
       const output = baseOutput();
       output.representativeComments = [

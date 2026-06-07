@@ -134,6 +134,14 @@ function isQuotaError(err: { code?: string | null; message?: string }): boolean 
   return msg.includes('quota') || msg.includes('billing');
 }
 
+// 로컬 방어: LLM이 반환한 정렬·개수를 신뢰하지 않는다 (ADR-015).
+const MAX_KEYWORDS = 10;
+const PRIORITY_RANK: Record<Report['actionItems'][number]['priority'], number> = {
+  high: 0,
+  medium: 1,
+  low: 2,
+};
+
 // AnalysisOutput(인덱스 참조) → Report(원문 복원). ADR-011.
 // 범위 밖/중복 sourceIndex는 해당 인용만 조용히 제외 — 전체 실패로 만들지 않는다.
 function toReport(output: AnalysisOutput, comments: Comment[]): Report {
@@ -156,12 +164,22 @@ function toReport(output: AnalysisOutput, comments: Comment[]): Report {
     });
   }
 
+  // 키워드: mentionCount 내림차순 정렬 후 10개 절단.
+  const keywords = [...(output.keywords ?? [])]
+    .sort((a, b) => b.mentionCount - a.mentionCount)
+    .slice(0, MAX_KEYWORDS);
+
+  // 액션 아이템: high → medium → low 정렬 (동일 priority 내 원래 순서 유지 — 안정 정렬).
+  const actionItems = [...(output.actionItems ?? [])].sort(
+    (a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority],
+  );
+
   return {
     sentiment: output.sentiment,
     summary: output.summary,
     strengths: output.strengths,
-    actionItems: output.actionItems,
-    keywords: output.keywords,
+    actionItems,
+    keywords,
     representativeComments,
   };
 }

@@ -13,7 +13,10 @@
     {
       "step": 1,
       "name": "openai-schema-v2",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-06-07T23:53:21+0900",
+      "summary": "openai.ts toReport에 로컬 방어 추가(keywords mentionCount 내림차순 정렬 후 10개 절단, actionItems high→medium→low 안정 정렬). ANALYSIS_SCHEMA·SYSTEM_PROMPT는 step0의 v2 유지. TDD로 정렬/절단·response_format 스키마·passthrough 테스트 추가. build/test(195)/lint green.",
+      "completed_at": "2026-06-07T23:55:00+0900"
     },
     {
       "step": 2,
