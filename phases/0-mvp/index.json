@@ -21,7 +21,10 @@
     {
       "step": 2,
       "name": "lib-pure",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-06-07T16:54:00+0900",
+      "summary": "src/lib 순수 함수 3종 (TDD): parseVideoId(input: string): string | null — watch/youtu.be/shorts/live/embed/m./프로토콜 생략/추가 쿼리 매트릭스, 11자 id 검증, 실패 시 null; preprocess(comments: Comment[]): PreprocessResult — \\p{L}/\\p{N} 기반 노이즈 제거, 500자 절단, 0개 시 NO_COMMENTS throw, 10개 미만 lowReliability, 입력 불변; reportToText(report, meta, info): string — 마크다운 변환(천 단위 구분, UTC 2026.06.07 14:30, 한국어 감성 라벨). 테스트 55케이스(parseVideoId 28/preprocess 16/reportToText 11, 스냅샷 포함). AC 3종(test 65통과/build/lint) 통과.",
+      "completed_at": "2026-06-07T16:56:40+0900"
     },
     {
       "step": 3,
