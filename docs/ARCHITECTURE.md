@@ -5,12 +5,14 @@
 src/
 ├── components/            # UI 컴포넌트
 │   ├── UrlInputForm.tsx   #   URL 입력 (자동 포커스, 인라인 검증) + 분석 시작/취소
-│   ├── ProgressSteps.tsx  #   수집 중(n/300) → 분석 중 + 수집 통계 미리보기 (aria-live)
-│   ├── ReportView.tsx     #   리포트 컨테이너 (헤더: 썸네일/제목 링크/채널/일시/댓글수/모델, 텍스트 복사 버튼)
-│   ├── SentimentChart.tsx #   감성 분포 (순수 SVG/CSS, ADR-007)
-│   ├── StrengthsCard.tsx  #   강점/개선점
-│   ├── KeywordList.tsx    #   키워드/토픽
-│   ├── CommentQuote.tsx   #   대표 댓글 (원문 + 좋아요 + 감성 라벨 + 토픽, 클릭 시 유튜브 딥링크)
+│   ├── ProgressSteps.tsx  #   3단계 스텝퍼(수집→분석→리포트) + 카운트/수집 통계 미리보기 (aria-live)
+│   ├── ReportView.tsx     #   리포트 컨테이너 (헤더 → AI 총평 → KPI → 차트 2col → 강점/액션 2col → 대표 댓글, 텍스트 복사 버튼)
+│   ├── KpiCards.tsx       #   KPI 요약 카드 4개 (Report 파생 데이터만 — 히스토리 재표시 호환)
+│   ├── SentimentChart.tsx #   감성 분포 도넛 차트 (순수 SVG, 중앙 긍정률, ADR-007)
+│   ├── KeywordChart.tsx   #   키워드 TOP 10 가로 막대 (mentionCount 비율 폭, 순수 CSS)
+│   ├── StrengthsCard.tsx  #   강점 (label/detail 2단, green 액센트)
+│   ├── ActionItemsCard.tsx#   액션 아이템 (label/detail 2단 + 우선순위 뱃지, amber 액센트)
+│   ├── CommentQuote.tsx   #   대표 댓글 (원문 + 좋아요 + 감성 좌측 보더·뱃지 + 토픽 태그, 클릭 시 유튜브 딥링크)
 │   ├── SettingsPanel.tsx  #   키 입력(마스킹/토글/삭제, 저장 시 검증), 모델 선택(설명 병기), 안내 링크
 │   ├── HistoryList.tsx    #   히스토리 목록 (감성 미니 바, "다시 분석", 삭제) / 빈 상태
 │   ├── SampleReportBanner.tsx # 샘플 리포트 상단 배너 ("내 영상 분석하기")
@@ -53,13 +55,24 @@ interface VideoMeta {
   thumbnailUrl: string;                                        // i.ytimg.com/vi/{id}/mqdefault.jpg
 }
 
-// types/report.ts
+// types/report.ts — 스키마 v2 (ADR-015)
 // (1) AnalysisOutput — OpenAI 구조화 출력 스키마와 1:1. 대표 댓글은 본문이 아니라 "인덱스 참조" (ADR-011)
 interface AnalysisOutput {
   sentiment: { positive: number; negative: number; neutral: number };
-  strengths: string[];               // 3~7개 (프롬프트로 지시)
-  improvements: string[];            // 3~7개
-  keywords: string[];                // 5~10개
+  summary: string;                   // AI 총평 2~3문장 (한국어)
+  strengths: Array<{                 // 3~7개 (프롬프트로 지시)
+    label: string;                   //   5~15자 명사형 요약 (스캔용)
+    detail: string;                  //   근거·부연 1~2문장
+  }>;
+  actionItems: Array<{               // 3~7개 — v1의 improvements 대체
+    label: string;
+    detail: string;
+    priority: 'high' | 'medium' | 'low';   // 영향도 기준
+  }>;
+  keywords: Array<{                  // 언급 많은 순 최대 10개 (LLM이 의미 단위로 집계)
+    text: string;
+    mentionCount: number;
+  }>;
   representativeComments: Array<{
     sourceIndex: number;             // 입력 댓글 배열의 인덱스 — 원문은 로컬에서 복원
     sentiment: 'positive' | 'negative' | 'neutral';
@@ -70,9 +83,10 @@ interface AnalysisOutput {
 // (2) Report — UI/히스토리용 (인덱스를 실제 댓글로 해석한 뒤의 형태)
 interface Report {
   sentiment: { positive: number; negative: number; neutral: number };
-  strengths: string[];
-  improvements: string[];
-  keywords: string[];
+  summary: string;
+  strengths: Array<{ label: string; detail: string }>;
+  actionItems: Array<{ label: string; detail: string; priority: 'high' | 'medium' | 'low' }>;
+  keywords: Array<{ text: string; mentionCount: number }>;
   representativeComments: Array<{
     commentId: string;               // 딥링크: watch?v={videoId}&lc={commentId}
     text: string;                    // 원문 그대로 (LLM 변형 불가능 — 로컬 복원이므로)
@@ -167,8 +181,11 @@ analyzeComments(input: {
 //   response_format: { type: 'json_schema',
 //     json_schema: { name: 'analysis_output', strict: true, schema: ANALYSIS_SCHEMA } }, ... })
 // 댓글은 "[index] (👍 likeCount) text" 형식의 번호 목록으로 전달
+// ANALYSIS_SCHEMA는 스키마 v2 (summary/strengths label+detail/actionItems+priority/keywords mentionCount — ADR-015)
 // AnalysisOutput.sourceIndex → comments[i]로 해석해 Report로 변환:
 //   - 범위 밖/중복 인덱스는 해당 인용만 조용히 제외 (전체 실패로 만들지 않음)
+//   - 로컬 방어 (LLM 정렬을 신뢰하지 않음): keywords를 mentionCount 내림차순 정렬 후 10개 절단,
+//     actionItems를 high → medium → low로 정렬
 // SDK 자동 재시도(기본 2회)에 맡기고, 소진 후 예외를 AppError로 변환
 
 validateOpenAIKey(apiKey: string): Promise<boolean>
@@ -178,6 +195,8 @@ validateOpenAIKey(apiKey: string): Promise<boolean>
 loadSettings(): Settings | null            // 파싱 실패 시 null (키 제거 후)
 saveSettings(s: Settings): void
 loadHistory(): HistoryEntry[]              // 파싱 실패 시 [] (키 제거 후)
+                                           // 구 스키마(v1) 리포트 항목은 필터링해 폐기 (ADR-015):
+                                           //   typeof report.summary !== 'string' || !Array.isArray(report.actionItems)
 addHistory(e: HistoryEntry): void          // 20개 초과 시 오래된 항목 제거.
                                            // QuotaExceededError 시: 가장 오래된 항목부터 제거하며 최대 3회 재시도,
                                            // 그래도 실패하면 STORAGE_FULL throw (리포트 표시는 막지 않음)
@@ -236,12 +255,12 @@ idle
 ## 테스트 전략 (Vitest + Testing Library)
 - `lib/parseVideoId`: URL 변형 전체 매트릭스 (watch/youtu.be/shorts/live/embed/m./프로토콜 생략/추가 파라미터/잘못된 입력) — 순수 단위 테스트
 - `lib/preprocess`: 절단·필터링·플래그 케이스
-- `lib/reportToText`: 마크다운 변환 스냅샷
+- `lib/reportToText`: 마크다운 변환 스냅샷 (총평/키워드 N회/label — detail/우선순위 표기 포함)
 - `services/youtube`: `fetch` 모킹 — 정상 3페이지, nextPageToken 조기 종료, commentsDisabled, quotaExceeded, 키 무효, 네트워크 실패, abort, validateYoutubeKey 성공/실패
-- `services/openai`: SDK 모킹 — 정상, **sourceIndex 범위 밖/중복 제외 로직**, 401/429(insufficient_quota 포함)/5xx, refusal/content_filter, length, validateOpenAIKey
-- `services/storage`: jsdom localStorage — 정상, 손상 JSON 복구, 20개 캡, QuotaExceededError 퇴거 로직
+- `services/openai`: SDK 모킹 — 정상, **sourceIndex 범위 밖/중복 제외 로직**, **keywords 정렬·10개 절단 / actionItems priority 정렬**, 401/429(insufficient_quota 포함)/5xx, refusal/content_filter, length, validateOpenAIKey
+- `services/storage`: jsdom localStorage — 정상, 손상 JSON 복구, 20개 캡, QuotaExceededError 퇴거 로직, **구 스키마 히스토리 항목 폐기**
 - `hooks/useAnalysis`: 상태 전이 전체 (성공, 단계별 실패, 분석만 재시도, 취소, URL 보존)
-- 컴포넌트: `ErrorBanner` 코드→메시지 매핑, `ReportView` 렌더, `SettingsPanel` 검증 상태 표시
+- 컴포넌트: `ErrorBanner` 코드→메시지 매핑, `ReportView` 렌더(총평·KPI·섹션), `SentimentChart` 도넛(중앙 긍정률·aria-label·합계 0), `KeywordChart`(TOP 10 절단·내림차순·횟수), `ActionItemsCard`(뱃지·정렬), `KpiCards` 수치, `ProgressSteps` 스텝퍼 상태, `SettingsPanel` 검증 상태 표시
 
 ## 빌드·배포
 - `npm run build` → `tsc -b && vite build` → `dist/` 정적 산출물

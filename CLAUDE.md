@@ -15,7 +15,8 @@
 - CRITICAL: 백엔드/서버 코드를 추가하지 말 것. 이 프로젝트는 정적 호스팅에 배포되는 순수 SPA
 - 컴포넌트는 `src/components/`, 타입은 `src/types/`, 순수 유틸은 `src/lib/`, 훅은 `src/hooks/`에 분리
 - localStorage 접근은 `src/services/storage.ts` 래퍼로만 (키: `fp:settings`, `fp:history`)
-- OpenAI 호출은 구조화 출력(`response_format: json_schema`, `strict: true`) 사용. 기본 모델 `gpt-5.1`
+- OpenAI 호출은 구조화 출력(`response_format: json_schema`, `strict: true`) 사용. 기본 모델 `gpt-5.1`. 스키마는 리포트 스키마 v2(`types/report.ts`의 `AnalysisOutput`)와 1:1 유지 (ADR-015)
+- 리포트 용어: "개선점"이 아니라 **"액션 아이템"** (`actionItems` — UI 표기와 필드명 일치, ADR-015)
 - 서비스 실패는 반드시 `AppError(code, retryable)`로 정규화할 것 (코드 목록은 `docs/ARCHITECTURE.md`). 사용자 메시지 매핑은 `ErrorBanner` 한 곳에만
 - UI는 `docs/UI_GUIDE.md`의 다크 미니멀 가이드를 따를 것 (AI 슬롭 안티패턴 금지 목록 포함)
 

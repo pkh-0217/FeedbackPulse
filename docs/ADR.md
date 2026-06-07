@@ -67,6 +67,7 @@ MVP 속도 최우선. 서버 없는 최소 구현. 사용자가 본인 API 키�
 **결정**: recharts/chart.js 등 차트 라이브러리를 도입하지 않고, 감성 분포는 가로 스택 바(또는 도넛) 하나를 SVG/CSS로 직접 렌더링.
 **이유**: 차트가 단 1종(3개 값의 비율)뿐이라 라이브러리는 번들 수십 KB와 API 학습 비용 대비 과잉. 직접 렌더가 다크 테마·디자인 가이드 통제도 쉬움.
 **트레이드오프**: 추후 차트 종류가 늘면(시계열 등) 그때 라이브러리 도입 재검토. 애니메이션·툴팁 같은 부가 기능은 포기 (디자인 가이드상 애니메이션 최소화라 손실 아님).
+**ADR-015 이후에도 유지**: 리디자인으로 추가된 감성 도넛(stroke-dasharray 원호)과 키워드 가로 막대(div 폭 비율)도 모두 순수 SVG/CSS로 구현 — 여전히 단순 비율 시각화 2종뿐이라 라이브러리 도입 근거 없음.
 
 ### ADR-008: 에러 처리 전략 — 도메인 에러 코드 + 단계별 복구
 **결정**: 모든 서비스 실패는 `AppError(code, retryable)`로 정규화 (코드 목록은 `ARCHITECTURE.md`). 사용자 메시지·액션 버튼은 `ErrorBanner` 한 곳에서 코드 기반으로 매핑. 분석 단계(OpenAI) 실패 시 수집된 댓글을 메모리에 보존해 **"분석만 다시 시도"** 제공.
@@ -118,3 +119,14 @@ MVP 속도 최우선. 서버 없는 최소 구현. 사용자가 본인 API 키�
 - **설정 스키마**: `fp:settings`를 `v: 2`(`openaiApiKey`)로 올리고, v1(Anthropic 키)은 로드 시 폐기 — 기존 사용자는 키 재입력 (구 키는 어차피 무용)
 - **히스토리**: 기존 항목의 `model` 문자열(claude-*)은 표시 전용이라 마이그레이션 없이 그대로 노출
 **트레이드오프**: 기존 사용자 설정 1회 초기화. gpt-5 계열은 reasoning 토큰을 출력 예산에서 소비하므로 절단(`length`) 가능성이 소폭 증가 — `OPENAI_TRUNCATED`는 retryable로 단순 재시도.
+
+### ADR-015: 리포트 스키마 v2 — 위계 있는 데이터 구조 (리디자인)
+**결정**: `AnalysisOutput`/`Report`를 v2로 확장한다 (구조화 출력과 1:1 유지):
+- `summary: string` 신설 — AI 총평 2~3문장 (리포트 최상단 강조 + KPI와 함께 10초 파악용)
+- `strengths`/`actionItems`를 `string[]` → `{ label, detail }[]`로 분리 — label은 5~15자 명사형 요약(굵게, 스캔용), detail은 근거·부연(보조 텍스트)
+- `improvements` → `actionItems`로 **이름 변경** + `priority: 'high' | 'medium' | 'low'` 추가 (UI 표기 "액션 아이템", 영향도 기준 우선순위 뱃지·정렬)
+- `keywords`를 `string[]` → `{ text, mentionCount }[]`로 확장 — **LLM이 의미 단위로 집계** (동의어·표현 변형을 하나로 묶음), 언급 많은 순 최대 10개 → 가로 막대 그래프의 데이터
+**이유**: "글이 너무 많다"는 사용자 불만의 핵심 해결책은 레이아웃이 아니라 **데이터 구조의 위계**. 긴 문장 나열(v1 string[])은 어떤 레이아웃에서도 긴 문장 나열로 남는다 — label/detail 분리로 스캔 가능한 구조를 데이터에서 강제한다. 키워드 빈도는 단순 문자열 매칭으로는 동의어("음질"/"사운드")를 묶을 수 없어 LLM 집계가 적합.
+**로컬 방어** (LLM의 정렬·개수를 신뢰하지 않음): `toReport`에서 keywords를 `mentionCount` 내림차순 정렬 후 10개 절단, actionItems를 high → medium → low로 정렬.
+**히스토리 마이그레이션 안 함**: 구 스키마(v1) 히스토리 항목은 `loadHistory`에서 필터링해 폐기 (`typeof report.summary !== 'string' || !Array.isArray(report.actionItems)`). settings v1 폐기(ADR-014)와 동일 논리 — 로컬 전용 캐시성 데이터라 마이그레이션 비용 대비 가치 낮음.
+**트레이드오프**: 출력 토큰 소폭 증가 (label+detail 분리, mentionCount). LLM의 mentionCount는 정확한 카운트가 아닌 추정치 — 상대 비교(막대 폭)용으로만 사용하고 절대값을 보장하지 않음.
