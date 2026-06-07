@@ -5,3 +5,17 @@ body {
   color: #fff;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+
+/* 리포트 등장 fade-in (UI_GUIDE: 0.4s, 그 외 애니메이션 금지) */
+@keyframes fp-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fp-fade-in 0.4s ease-out;
+}
