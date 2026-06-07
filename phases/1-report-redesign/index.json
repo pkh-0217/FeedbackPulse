@@ -24,7 +24,7 @@
       "status": "completed",
       "started_at": "2026-06-07T23:55:22+0900",
       "summary": "reportToText를 PRD F2 섹션 순서로 재구성(헤더→총평→감성→키워드 TOP 10→강점→액션 아이템→대표 댓글). summary 출력, 키워드 텍스트(N회), 강점/액션 **label** — detail, 액션 우선순위 [높음/중간/낮음] 라벨 추가. 정렬은 toReport 책임이라 그대로 출력. TDD로 단언 추가 + 스냅샷 갱신. build/test(200)/lint green.",
-      "completed_at": "2026-06-07T23:57:00+0900"
+      "completed_at": "2026-06-07T23:57:07+0900"
     },
     {
       "step": 3,
