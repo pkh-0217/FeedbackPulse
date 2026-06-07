@@ -32,7 +32,7 @@
       "status": "completed",
       "started_at": "2026-06-07T23:57:07+0900",
       "summary": "SentimentChart를 가로 스택 바 → SVG 도넛(stroke-dasharray 원호 3개, 중앙 긍정률 大표기, 범례 개수+%, role=img aria-label)으로 전환. KeywordChart 신규(키워드 TOP 10 가로 막대 — div 폭 비율 순수 CSS, sky-500, N회 병기, ol>li, 10개 절단·빈 상태)로 KeywordList 대체·삭제. ReportView 사용처 스왑. 차트 라이브러리 무추가. TDD. build/test(207)/lint green.",
-      "completed_at": "2026-06-07T23:59:30+0900"
+      "completed_at": "2026-06-07T23:59:47+0900"
     },
     {
       "step": 4,
