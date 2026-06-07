@@ -53,7 +53,10 @@
     {
       "step": 6,
       "name": "progress-and-entry",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-06-08T00:06:46+0900",
+      "summary": "ProgressSteps를 3단계 스텝퍼(① 댓글 수집 → ② AI 분석 → ③ 리포트)로 개편 — 완료=green-500 체크/진행 중=스피너/대기=neutral-500, 진행 단계 아래 기존 상세(수집 카운트·수집 통계 미리보기) 유지, aria-live·AnalysisState 타입만 import 불변. HistoryList 빈 상태의 \"샘플 리포트 보기\"를 텍스트 링크 → 보조 버튼(border)으로 격상(onShowSample 연결 유지). TDD로 ProgressSteps.test 신규(5)·HistoryList 빈 상태 테스트 갱신. build/test(227)/lint green.",
+      "completed_at": "2026-06-08T00:09:30+0900"
     },
     {
       "step": 7,

@@ -41,11 +41,14 @@ function renderList(overrides: Partial<Parameters<typeof HistoryList>[0]> = {}) 
 }
 
 describe('HistoryList', () => {
-  it('renders an empty state with a sample link', async () => {
+  it('renders an empty state with a prominent sample button', async () => {
     const { onShowSample } = renderList({ entries: [] });
     expect(screen.getByText(/아직 분석한 영상이 없습니다/)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '샘플 리포트 보기' }));
+    const sampleBtn = screen.getByRole('button', { name: '샘플 리포트 보기' });
+    expect(sampleBtn).toHaveClass('border'); // 텍스트 링크가 아닌 보조 버튼
+
+    await userEvent.click(sampleBtn);
     expect(onShowSample).toHaveBeenCalledOnce();
   });
 

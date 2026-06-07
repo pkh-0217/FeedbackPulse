@@ -65,14 +65,16 @@ export function HistoryList({
   const [confirmClear, setConfirmClear] = useState(false);
 
   // 빈 상태 — 중앙 정렬 허용 예외, 장식 일러스트 금지 (UI_GUIDE).
+  // "샘플 리포트 보기"는 첫 방문에서 리포트로 진입하는 핵심 동선이라
+  // 텍스트 링크가 아닌 눈에 띄는 보조 버튼으로 격상 (UI_GUIDE 빈 상태 스펙).
   if (entries.length === 0) {
     return (
-      <div className="py-12 text-center text-sm text-neutral-500">
-        아직 분석한 영상이 없습니다 ·{' '}
+      <div className="flex flex-col items-center gap-4 py-12 text-center">
+        <p className="text-sm text-neutral-500">아직 분석한 영상이 없습니다</p>
         <button
           type="button"
           onClick={onShowSample}
-          className="text-neutral-400 underline underline-offset-2 hover:text-neutral-200 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] focus-visible:outline-none"
+          className="rounded-lg border border-neutral-700 px-4 py-2 text-neutral-200 hover:bg-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] focus-visible:outline-none"
         >
           샘플 리포트 보기
         </button>
