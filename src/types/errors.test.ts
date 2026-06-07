@@ -33,10 +33,10 @@ describe('AppError', () => {
 describe('appError factory', () => {
   it('marks retryable codes as retryable', () => {
     const retryableCodes: AppErrorCode[] = [
-      'CLAUDE_RATE_LIMITED',
-      'CLAUDE_OVERLOADED',
+      'OPENAI_RATE_LIMITED',
+      'OPENAI_OVERLOADED',
       'NETWORK',
-      'CLAUDE_TRUNCATED',
+      'OPENAI_TRUNCATED',
       'STORAGE_FULL',
     ];
     for (const code of retryableCodes) {
@@ -52,8 +52,8 @@ describe('appError factory', () => {
       'COMMENTS_DISABLED',
       'NO_COMMENTS',
       'YT_KEY_INVALID',
-      'CLAUDE_KEY_INVALID',
-      'CLAUDE_REFUSAL',
+      'OPENAI_KEY_INVALID',
+      'OPENAI_REFUSAL',
     ];
     for (const code of nonRetryableCodes) {
       expect(appError(code).retryable).toBe(false);
@@ -61,9 +61,9 @@ describe('appError factory', () => {
   });
 
   it('returns an AppError with the given code', () => {
-    const err = appError('CLAUDE_REFUSAL');
+    const err = appError('OPENAI_REFUSAL');
     expect(err).toBeInstanceOf(AppError);
-    expect(err.code).toBe('CLAUDE_REFUSAL');
+    expect(err.code).toBe('OPENAI_REFUSAL');
   });
 
   it('preserves the cause through the factory', () => {
@@ -73,10 +73,10 @@ describe('appError factory', () => {
   });
 
   it('RETRYABLE_CODES contains exactly the five retryable codes', () => {
-    expect(RETRYABLE_CODES.has('CLAUDE_RATE_LIMITED')).toBe(true);
-    expect(RETRYABLE_CODES.has('CLAUDE_OVERLOADED')).toBe(true);
+    expect(RETRYABLE_CODES.has('OPENAI_RATE_LIMITED')).toBe(true);
+    expect(RETRYABLE_CODES.has('OPENAI_OVERLOADED')).toBe(true);
     expect(RETRYABLE_CODES.has('NETWORK')).toBe(true);
-    expect(RETRYABLE_CODES.has('CLAUDE_TRUNCATED')).toBe(true);
+    expect(RETRYABLE_CODES.has('OPENAI_TRUNCATED')).toBe(true);
     expect(RETRYABLE_CODES.has('STORAGE_FULL')).toBe(true);
     expect(RETRYABLE_CODES.size).toBe(5);
   });

@@ -20,7 +20,7 @@ MVP 속도 최우선. 서버 없는 최소 구현. 사용자가 본인 API 키�
 - 400은 키 무효(`YT_KEY_INVALID`)로 처리
 **트레이드오프**: 사용자가 Google Cloud Console에서 본인 API 키를 발급받아야 함 (진입 장벽 — 설정 패널에 발급 가이드 링크로 완화). 답글 미수집으로 토론형 댓글의 맥락 일부 손실.
 
-### ADR-003: 분석은 Claude API 브라우저 직접 호출
+### ADR-003: 분석은 Claude API 브라우저 직접 호출 — **폐기 (ADR-014로 대체)**
 **결정**: `@anthropic-ai/sdk`의 `new Anthropic({ apiKey, dangerouslyAllowBrowser: true })`로 브라우저에서 직접 호출. 기본 모델 `claude-sonnet-4-6`, 설정에서 `claude-opus-4-8` / `claude-haiku-4-5` 선택 가능. `max_tokens: 16000`, 스트리밍 미사용(구조화 출력 단일 호출이라 불필요). 재시도는 SDK 내장 자동 재시도(429/5xx, 기본 2회)에 위임.
 **이유**: 서버가 없으므로 직접 호출이 유일한 경로. 본인 키를 본인 브라우저에서 쓰는 구조라 `dangerouslyAllowBrowser`의 키 노출 리스크는 수용 가능 (제3자에게 키를 노출하는 게 아니라 키 소유자 본인의 환경). Sonnet 4.6은 300개 댓글의 감성 분류 + 질적 피드백에 충분한 품질이면서 Opus 대비 저렴하고 빠름 ($3/$15 vs $5/$25 per 1M). 1회 분석 비용 약 $0.05~0.2.
 **엣지 처리**:
@@ -29,8 +29,8 @@ MVP 속도 최우선. 서버 없는 최소 구현. 사용자가 본인 API 키�
 - 분석 결과는 댓글 언어와 무관하게 **한국어로 출력**하도록 프롬프트에 고정 (대표 댓글 인용문만 원문 유지)
 **트레이드오프**: 키가 브라우저 localStorage에 존재 — 공용 PC 위험은 설정 패널 경고 문구 + 키 삭제 버튼으로 완화. CORS 차단 환경(일부 사내망)에서는 동작 불가.
 
-### ADR-004: 구조화 JSON 출력 (`output_config.format`)
-**결정**: Claude 호출 시 `output_config: { format: { type: "json_schema", schema: REPORT_SCHEMA } }`로 리포트 스키마를 강제. 스키마는 `types/report.ts`의 `Report` 타입과 1:1로 유지.
+### ADR-004: 구조화 JSON 출력
+**결정**: LLM 호출 시 json_schema 구조화 출력으로 리포트 스키마를 강제. 스키마는 `types/report.ts`의 `AnalysisOutput` 타입과 1:1로 유지. (호출 파라미터 형태는 ADR-014 이후 OpenAI 기준: `response_format: { type: "json_schema", json_schema: { name, strict: true, schema } }` — strict 모드 요건상 모든 객체에 required 전체 나열 + `additionalProperties: false`)
 **이유**: 리포트 UI가 고정된 구조를 기대하므로 스키마 보장이 필수. 프롬프트로만 JSON을 유도하면 파싱 실패 처리 코드가 늘어남. 구조화 출력은 유효한 JSON을 보장하므로 `JSON.parse` 실패 분기가 사실상 제거됨.
 **스키마 (`AnalysisOutput` 타입과 동일 — 대표 댓글은 인덱스 참조, ADR-011)**:
 ```
@@ -47,7 +47,7 @@ MVP 속도 최우선. 서버 없는 최소 구현. 사용자가 본인 API 키�
 }
 ```
 주의: json_schema는 배열 길이 제약(minItems 등)을 지원하지 않으므로 개수 범위는 프롬프트로 지시하고, UI는 개수 변동에 견디게 렌더링한다.
-**트레이드오프**: 스키마 변경 시 첫 요청에 컴파일 지연(이후 24시간 캐시). 자유 서술형 분석은 string 필드 안으로 제한. refusal 시에는 스키마가 보장되지 않으므로 `stop_reason` 검사가 여전히 필요.
+**트레이드오프**: 자유 서술형 분석은 string 필드 안으로 제한. 거부(refusal/content_filter) 시에는 스키마가 보장되지 않으므로 응답 검사가 여전히 필요.
 
 ### ADR-005: localStorage 영속화
 **결정**: 설정은 `fp:settings`(스키마 버전 필드 `v: 1` 포함), 히스토리는 `fp:history`(최근 20개 캡). 접근은 `services/storage.ts` 래퍼로만.
@@ -69,27 +69,27 @@ MVP 속도 최우선. 서버 없는 최소 구현. 사용자가 본인 API 키�
 **트레이드오프**: 추후 차트 종류가 늘면(시계열 등) 그때 라이브러리 도입 재검토. 애니메이션·툴팁 같은 부가 기능은 포기 (디자인 가이드상 애니메이션 최소화라 손실 아님).
 
 ### ADR-008: 에러 처리 전략 — 도메인 에러 코드 + 단계별 복구
-**결정**: 모든 서비스 실패는 `AppError(code, retryable)`로 정규화 (코드 목록은 `ARCHITECTURE.md`). 사용자 메시지·액션 버튼은 `ErrorBanner` 한 곳에서 코드 기반으로 매핑. 분석 단계(Claude) 실패 시 수집된 댓글을 메모리에 보존해 **"분석만 다시 시도"** 제공.
+**결정**: 모든 서비스 실패는 `AppError(code, retryable)`로 정규화 (코드 목록은 `ARCHITECTURE.md`). 사용자 메시지·액션 버튼은 `ErrorBanner` 한 곳에서 코드 기반으로 매핑. 분석 단계(OpenAI) 실패 시 수집된 댓글을 메모리에 보존해 **"분석만 다시 시도"** 제공.
 **이유**: HTTP status만으로는 사용자가 행동할 수 없음 (403이 쿼터 초과인지 댓글 비활성화인지에 따라 안내가 완전히 다름). 메시지를 한 곳에 모으면 문구 수정·테스트가 쉬움. 댓글 보존 재시도는 YouTube 쿼터 재소모와 대기 시간을 모두 절약.
 **원칙**:
 - 네트워크 호출 전에 막을 수 있는 건 먼저 막는다 (URL 검증, 키 미설정 가드)
 - 취소(`ABORTED`)는 에러가 아니다 — 조용히 idle 복귀
 - 히스토리 저장 실패는 리포트 표시를 막지 않는다 (저장은 부가 기능)
-- 자동 재시도는 Anthropic SDK 내장분만. 그 외에는 사용자에게 재시도 버튼 제공 (무한 자동 재시도로 쿼터/크레딧을 태우지 않음)
+- 자동 재시도는 OpenAI SDK 내장분만. 그 외에는 사용자에게 재시도 버튼 제공 (무한 자동 재시도로 쿼터/크레딧을 태우지 않음)
 **트레이드오프**: 에러 코드 체계 유지 비용. 새 API 에러 유형이 나오면 `UNKNOWN`으로 떨어짐 — UNKNOWN 메시지에 원본 에러 요약을 함께 노출해 디버깅 가능하게 함.
 
 ### ADR-009: 댓글 전처리·토큰 정책
-**결정**: `lib/preprocess.ts`에서 분석 전 정규화 — ① 빈 문자열/공백만/이모지만인 댓글 제거 ② 개별 댓글 500자 절단 ③ 전처리 후 0개면 `NO_COMMENTS`, 10개 미만이면 `lowReliability` 플래그(분석은 진행, UI에 경고 배너) ④ Claude에는 `{text, likeCount}` 배열만 전달 — 작성자명·작성자 채널 등 개인 식별 정보는 보내지 않음.
+**결정**: `lib/preprocess.ts`에서 분석 전 정규화 — ① 빈 문자열/공백만/이모지만인 댓글 제거 ② 개별 댓글 500자 절단 ③ 전처리 후 0개면 `NO_COMMENTS`, 10개 미만이면 `lowReliability` 플래그(분석은 진행, UI에 경고 배너) ④ LLM에는 `{text, likeCount}` 배열만 전달 — 작성자명·작성자 채널 등 개인 식별 정보는 보내지 않음.
 **이유**: 노이즈 제거로 분석 품질 향상. 500자 절단으로 극단적으로 긴 댓글이 토큰 예산을 잠식하는 것 방지 (최악 300개 × 500자 ≈ 입력 5만 토큰 수준 — Sonnet 1M 컨텍스트에 충분, 비용도 ~$0.15 상한). 작성자명 배제는 프라이버시 원칙 + 분석에 불필요.
 **트레이드오프**: 500자 초과분의 맥락 손실 (드묾). 이모지-only 댓글도 감성 신호일 수 있으나 LLM 분석 가치 대비 노이즈가 큼.
 
 ### ADR-010: 취소는 AbortController 단일 전파
-**결정**: 분석 1회당 `AbortController` 1개를 `useAnalysis`가 소유하고, YouTube fetch와 Anthropic SDK 호출(`signal` 옵션) 전체에 전파. 취소·컴포넌트 unmount 시 abort.
-**이유**: 사용자가 잘못된 URL로 시작한 뒤 기다릴 이유가 없음. abort 없이 결과를 무시만 하면 이미 시작된 Claude 호출 비용이 그대로 발생 — abort는 비용 절약이기도 함.
+**결정**: 분석 1회당 `AbortController` 1개를 `useAnalysis`가 소유하고, YouTube fetch와 OpenAI SDK 호출(`signal` 옵션) 전체에 전파. 취소·컴포넌트 unmount 시 abort.
+**이유**: 사용자가 잘못된 URL로 시작한 뒤 기다릴 이유가 없음. abort 없이 결과를 무시만 하면 이미 시작된 LLM 호출 비용이 그대로 발생 — abort는 비용 절약이기도 함.
 **트레이드오프**: 이미 전송 완료된 요청의 서버 측 처리까지는 막지 못함 (수용).
 
 ### ADR-011: 대표 댓글은 인덱스 참조 — LLM이 본문을 다시 쓰지 않는다
-**결정**: Claude에 댓글을 `[index] (👍 likeCount) text` 번호 목록으로 전달하고, 구조화 출력의 대표 댓글은 `sourceIndex`만 반환받는다. 본문·좋아요 수·댓글 ID는 로컬의 원본 `Comment[]`에서 복원한다.
+**결정**: LLM에 댓글을 `[index] (👍 likeCount) text` 번호 목록으로 전달하고, 구조화 출력의 대표 댓글은 `sourceIndex`만 반환받는다. 본문·좋아요 수·댓글 ID는 로컬의 원본 `Comment[]`에서 복원한다.
 **이유**:
 - **원문 무결성**: LLM이 댓글 텍스트를 echo하면 미묘한 변형·요약·환각이 섞일 수 있음. 인용은 한 글자도 달라지면 안 됨
 - **딥링크 가능**: 원본 댓글의 `id`를 알 수 있으므로 `watch?v={videoId}&lc={commentId}`로 유튜브의 해당 댓글에 바로 이동 가능 (텍스트 매칭으로는 불가능)
@@ -98,11 +98,23 @@ MVP 속도 최우선. 서버 없는 최소 구현. 사용자가 본인 API 키�
 **트레이드오프**: 프롬프트에 인덱스 규칙 설명 필요. LLM이 인덱스를 잘못 짚을 가능성은 남지만, 잘못된 인용을 "보여주는" 것보다 "빼는" 쪽이 안전.
 
 ### ADR-012: API 키는 저장 시점에 즉시 검증
-**결정**: 설정 저장 시 YouTube는 알려진 공개 영상으로 `videos` 1회 호출(1유닛), Anthropic은 `count_tokens` 1회 호출(무료)로 키를 검증하고 필드별 성공/실패를 표시한다. 검증 실패 시에도 저장 자체는 허용 (네트워크가 일시적으로 불안정할 수 있음 — 경고만 표시).
-**이유**: 키 오류를 가장 빨리 알 수 있는 시점은 입력 직후. 검증 없이는 사용자가 댓글 수집(수 초)을 다 기다린 뒤에야 Claude 401을 만남 — 최악의 UX. 검증 비용은 사실상 0 (1유닛 + 무료 엔드포인트).
+**결정**: 설정 저장 시 YouTube는 알려진 공개 영상으로 `videos` 1회 호출(1유닛), OpenAI는 `models.list` 1회 호출(무료)로 키를 검증하고 필드별 성공/실패를 표시한다. 검증 실패 시에도 저장 자체는 허용 (네트워크가 일시적으로 불안정할 수 있음 — 경고만 표시).
+**이유**: 키 오류를 가장 빨리 알 수 있는 시점은 입력 직후. 검증 없이는 사용자가 댓글 수집(수 초)을 다 기다린 뒤에야 LLM 401을 만남 — 최악의 UX. 검증 비용은 사실상 0 (1유닛 + 무료 엔드포인트).
 **트레이드오프**: 설정 저장에 네트워크 왕복 1~2초 추가. CORS 차단 환경에서는 검증이 실패할 수 있어 "저장은 되, 경고 표시" 정책으로 완화.
 
 ### ADR-013: 샘플 리포트 내장 (온보딩)
 **결정**: 가상의 영상 메타 + 완성 리포트 1건을 `fixtures/sampleReport.ts`로 번들하고, 키·네트워크 없이 "샘플 리포트 보기"로 즉시 표시한다. 히스토리에는 저장하지 않고 상단에 샘플 배너를 표시한다.
 **이유**: 이 앱의 가장 큰 진입 장벽은 API 키 2개 발급. 결과물의 가치를 먼저 보여줘야 사용자가 발급 비용을 지불할 동기가 생김. 정적 fixture라 구현 비용이 매우 낮음 (실제 렌더링 컴포넌트를 그대로 재사용).
 **트레이드오프**: 리포트 스키마가 바뀌면 fixture도 함께 갱신해야 함 (타입 검사로 강제됨 — `Report` 타입을 그대로 사용).
+
+### ADR-014: 분석 LLM을 Anthropic에서 OpenAI API로 전환 (ADR-003 대체)
+**결정**: 분석 호출을 `openai` SDK의 `new OpenAI({ apiKey, dangerouslyAllowBrowser: true })` 브라우저 직접 호출로 전환. `chat.completions.create` + `max_completion_tokens: 16000`, 스트리밍 미사용, 재시도는 SDK 내장 자동 재시도(기본 2회)에 위임 — ADR-003의 구조를 그대로 유지하고 공급자만 교체. 기본 모델 `gpt-5.1`, 설정에서 `gpt-5-mini` / `gpt-5-nano` 선택 가능. 서비스 파일은 `services/claude.ts` → `services/openai.ts`.
+**이유**: Anthropic API 결제 오류로 사용 불가 — 사용자가 OpenAI 키를 사용하기로 결정. BYOK·서버리스 구조(ADR-001)는 공급자와 무관하게 유효하며, OpenAI SDK도 동일하게 브라우저 직접 호출과 json_schema 구조화 출력을 지원해 아키텍처 변경 없이 교체 가능.
+**전환에 따른 차이**:
+- **구조화 출력**: `output_config.format` → `response_format: { type: 'json_schema', json_schema: { name, strict: true, schema } }` (ADR-004 갱신). strict 모드 요건상 enum 필드에 `type: 'string'` 명시
+- **거부/절단 검사**: `stop_reason refusal/max_tokens` → `message.refusal`·`finish_reason 'content_filter'`(거부) / `finish_reason 'length'`(절단)
+- **에러 코드**: `CLAUDE_*` → `OPENAI_*`. 주의: OpenAI는 크레딧 소진을 400이 아닌 **429 + `code: 'insufficient_quota'`**로 반환 — `RateLimitError`에서 코드를 보고 `OPENAI_CREDIT`/`OPENAI_RATE_LIMITED`를 구분
+- **키 검증(ADR-012 갱신)**: `messages.countTokens` → `models.list` (무료, 401 판별)
+- **설정 스키마**: `fp:settings`를 `v: 2`(`openaiApiKey`)로 올리고, v1(Anthropic 키)은 로드 시 폐기 — 기존 사용자는 키 재입력 (구 키는 어차피 무용)
+- **히스토리**: 기존 항목의 `model` 문자열(claude-*)은 표시 전용이라 마이그레이션 없이 그대로 노출
+**트레이드오프**: 기존 사용자 설정 1회 초기화. gpt-5 계열은 reasoning 토큰을 출력 예산에서 소비하므로 절단(`length`) 가능성이 소폭 증가 — `OPENAI_TRUNCATED`는 retryable로 단순 재시도.

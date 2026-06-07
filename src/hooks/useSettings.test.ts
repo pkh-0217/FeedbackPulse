@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
   removeSettings: vi.fn(),
   isStorageAvailable: vi.fn(() => true),
   validateYoutubeKey: vi.fn(),
-  validateAnthropicKey: vi.fn(),
+  validateOpenAIKey: vi.fn(),
 }));
 
 vi.mock('../services/storage', () => ({
@@ -20,21 +20,21 @@ vi.mock('../services/storage', () => ({
   isStorageAvailable: h.isStorageAvailable,
 }));
 vi.mock('../services/youtube', () => ({ validateYoutubeKey: h.validateYoutubeKey }));
-vi.mock('../services/claude', () => ({ validateAnthropicKey: h.validateAnthropicKey }));
+vi.mock('../services/openai', () => ({ validateOpenAIKey: h.validateOpenAIKey }));
 
 import { useSettings } from './useSettings';
 
 const NEXT = {
   youtubeApiKey: 'yt-key',
-  anthropicApiKey: 'an-key',
-  model: 'claude-sonnet-4-6' as const,
+  openaiApiKey: 'oa-key',
+  model: 'gpt-5.1' as const,
 };
 
 const STORED: Settings = {
-  v: 1,
+  v: 2,
   youtubeApiKey: 'stored-yt',
-  anthropicApiKey: 'stored-an',
-  model: 'claude-opus-4-8',
+  openaiApiKey: 'stored-oa',
+  model: 'gpt-5-mini',
 };
 
 beforeEach(() => {
@@ -59,7 +59,7 @@ describe('useSettings', () => {
     h.loadSettings.mockReturnValue(STORED);
     const { result } = renderHook(() => useSettings());
     expect(result.current.settings).toEqual(STORED);
-    expect(result.current.validation).toEqual({ youtube: 'idle', anthropic: 'idle' });
+    expect(result.current.validation).toEqual({ youtube: 'idle', openai: 'idle' });
     expect(result.current.storageAvailable).toBe(true);
   });
 
@@ -76,9 +76,9 @@ describe('useSettings', () => {
 
   it('save: 검증 상태가 idle→checking→valid로 전이', async () => {
     const yt = deferred<boolean>();
-    const an = deferred<boolean>();
+    const oa = deferred<boolean>();
     h.validateYoutubeKey.mockReturnValue(yt.promise);
-    h.validateAnthropicKey.mockReturnValue(an.promise);
+    h.validateOpenAIKey.mockReturnValue(oa.promise);
 
     const { result } = renderHook(() => useSettings());
 
@@ -86,32 +86,32 @@ describe('useSettings', () => {
     act(() => {
       savePromise = result.current.save(NEXT);
     });
-    expect(result.current.validation).toEqual({ youtube: 'checking', anthropic: 'checking' });
+    expect(result.current.validation).toEqual({ youtube: 'checking', openai: 'checking' });
 
     await act(async () => {
       yt.resolve(true);
-      an.resolve(true);
+      oa.resolve(true);
       await savePromise;
     });
-    expect(result.current.validation).toEqual({ youtube: 'valid', anthropic: 'valid' });
+    expect(result.current.validation).toEqual({ youtube: 'valid', openai: 'valid' });
   });
 
   it('save: 저장은 검증과 무관하게 즉시 settings에 반영', async () => {
     h.validateYoutubeKey.mockResolvedValue(true);
-    h.validateAnthropicKey.mockResolvedValue(true);
+    h.validateOpenAIKey.mockResolvedValue(true);
     const { result } = renderHook(() => useSettings());
 
     await act(async () => {
       await result.current.save(NEXT);
     });
 
-    expect(h.saveSettings).toHaveBeenCalledWith({ v: 1, ...NEXT });
-    expect(result.current.settings).toEqual({ v: 1, ...NEXT });
+    expect(h.saveSettings).toHaveBeenCalledWith({ v: 2, ...NEXT });
+    expect(result.current.settings).toEqual({ v: 2, ...NEXT });
   });
 
   it('save: 검증 실패(false)해도 저장은 수행되고 해당 필드는 invalid (ADR-012)', async () => {
     h.validateYoutubeKey.mockResolvedValue(false);
-    h.validateAnthropicKey.mockResolvedValue(true);
+    h.validateOpenAIKey.mockResolvedValue(true);
     const { result } = renderHook(() => useSettings());
 
     await act(async () => {
@@ -119,12 +119,12 @@ describe('useSettings', () => {
     });
 
     expect(h.saveSettings).toHaveBeenCalledTimes(1);
-    expect(result.current.validation).toEqual({ youtube: 'invalid', anthropic: 'valid' });
+    expect(result.current.validation).toEqual({ youtube: 'invalid', openai: 'valid' });
   });
 
   it('save: 검증 호출이 throw(NETWORK 등)해도 저장은 수행되고 해당 필드는 invalid', async () => {
     h.validateYoutubeKey.mockRejectedValue(appError('NETWORK'));
-    h.validateAnthropicKey.mockRejectedValue(appError('NETWORK'));
+    h.validateOpenAIKey.mockRejectedValue(appError('NETWORK'));
     const { result } = renderHook(() => useSettings());
 
     await act(async () => {
@@ -132,13 +132,13 @@ describe('useSettings', () => {
     });
 
     expect(h.saveSettings).toHaveBeenCalledTimes(1);
-    expect(result.current.validation).toEqual({ youtube: 'invalid', anthropic: 'invalid' });
+    expect(result.current.validation).toEqual({ youtube: 'invalid', openai: 'invalid' });
   });
 
   it('clearKeys: settings를 null로 만들고 removeSettings 호출, 검증 idle로 리셋', async () => {
     h.loadSettings.mockReturnValue(STORED);
     h.validateYoutubeKey.mockResolvedValue(false);
-    h.validateAnthropicKey.mockResolvedValue(false);
+    h.validateOpenAIKey.mockResolvedValue(false);
     const { result } = renderHook(() => useSettings());
 
     await act(async () => {
@@ -152,14 +152,14 @@ describe('useSettings', () => {
 
     expect(h.removeSettings).toHaveBeenCalledTimes(1);
     expect(result.current.settings).toBeNull();
-    expect(result.current.validation).toEqual({ youtube: 'idle', anthropic: 'idle' });
+    expect(result.current.validation).toEqual({ youtube: 'idle', openai: 'idle' });
   });
 
   it('save: 두 검증을 병렬로 호출', async () => {
     const yt = deferred<boolean>();
-    const an = deferred<boolean>();
+    const oa = deferred<boolean>();
     h.validateYoutubeKey.mockReturnValue(yt.promise);
-    h.validateAnthropicKey.mockReturnValue(an.promise);
+    h.validateOpenAIKey.mockReturnValue(oa.promise);
     const { result } = renderHook(() => useSettings());
 
     let savePromise!: Promise<void>;
@@ -168,13 +168,13 @@ describe('useSettings', () => {
     });
     // 한쪽이 끝나기 전에 두 호출이 모두 시작돼야 한다 (병렬).
     expect(h.validateYoutubeKey).toHaveBeenCalledWith('yt-key');
-    expect(h.validateAnthropicKey).toHaveBeenCalledWith('an-key');
+    expect(h.validateOpenAIKey).toHaveBeenCalledWith('oa-key');
 
     await act(async () => {
       yt.resolve(true);
-      an.resolve(true);
+      oa.resolve(true);
       await savePromise;
     });
-    await waitFor(() => expect(result.current.validation.anthropic).toBe('valid'));
+    await waitFor(() => expect(result.current.validation.openai).toBe('valid'));
   });
 });

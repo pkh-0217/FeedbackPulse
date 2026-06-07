@@ -7,7 +7,7 @@ import {
   saveSettings,
 } from '../services/storage';
 import { validateYoutubeKey } from '../services/youtube';
-import { validateAnthropicKey } from '../services/claude';
+import { validateOpenAIKey } from '../services/openai';
 
 // fp:settings 동기화 + 키 검증 상태 (ADR-005, ADR-012).
 // localStorage/네트워크 직접 접근 금지 — 반드시 services를 경유한다.
@@ -16,10 +16,10 @@ export type KeyValidation = 'idle' | 'checking' | 'valid' | 'invalid';
 
 interface Validation {
   youtube: KeyValidation;
-  anthropic: KeyValidation;
+  openai: KeyValidation;
 }
 
-const IDLE_VALIDATION: Validation = { youtube: 'idle', anthropic: 'idle' };
+const IDLE_VALIDATION: Validation = { youtube: 'idle', openai: 'idle' };
 
 // 검증 함수가 false를 반환하거나 throw(NETWORK 등)하면 invalid, true면 valid (ADR-012).
 async function checkKey(run: () => Promise<boolean>): Promise<KeyValidation> {
@@ -34,7 +34,7 @@ export function useSettings(): {
   settings: Settings | null;
   save(next: {
     youtubeApiKey: string;
-    anthropicApiKey: string;
+    openaiApiKey: string;
     model: ModelId;
   }): Promise<void>;
   clearKeys(): void;
@@ -49,21 +49,21 @@ export function useSettings(): {
   const save = useCallback(
     async (next: {
       youtubeApiKey: string;
-      anthropicApiKey: string;
+      openaiApiKey: string;
       model: ModelId;
     }) => {
-      const nextSettings: Settings = { v: 1, ...next };
+      const nextSettings: Settings = { v: 2, ...next };
       // 검증 결과와 무관하게 저장은 즉시 수행한다 (ADR-012 — 검증 실패 시 경고만).
       saveSettings(nextSettings);
       setSettings(nextSettings);
 
-      setValidation({ youtube: 'checking', anthropic: 'checking' });
+      setValidation({ youtube: 'checking', openai: 'checking' });
       // 두 키를 병렬로 검증.
-      const [youtube, anthropic] = await Promise.all([
+      const [youtube, openai] = await Promise.all([
         checkKey(() => validateYoutubeKey(next.youtubeApiKey)),
-        checkKey(() => validateAnthropicKey(next.anthropicApiKey)),
+        checkKey(() => validateOpenAIKey(next.openaiApiKey)),
       ]);
-      setValidation({ youtube, anthropic });
+      setValidation({ youtube, openai });
     },
     [],
   );

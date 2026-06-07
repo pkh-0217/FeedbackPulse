@@ -1,21 +1,21 @@
 # 프로젝트: FeedbackPulse
 
-유튜브 URL 입력 → 댓글 수집(YouTube Data API v3) → Claude 분석 → 피드백 리포트를 보여주는 순수 정적 SPA.
+유튜브 URL 입력 → 댓글 수집(YouTube Data API v3) → OpenAI 분석 → 피드백 리포트를 보여주는 순수 정적 SPA.
 구현 전 반드시 `docs/`(PRD, ARCHITECTURE, ADR, UI_GUIDE)를 먼저 읽을 것.
 
 ## 기술 스택
 - Vite + React 19
 - TypeScript (strict mode)
 - Tailwind CSS v4
-- @anthropic-ai/sdk (브라우저 직접 호출)
+- openai SDK (브라우저 직접 호출 — Anthropic에서 전환, ADR-014)
 
 ## 아키텍처 규칙
-- CRITICAL: 외부 네트워크 호출은 YouTube Data API v3와 Anthropic API 두 가지뿐이며, 반드시 `src/services/`의 래퍼(youtube.ts, claude.ts)를 경유할 것. 컴포넌트에서 직접 fetch/SDK 호출 금지
+- CRITICAL: 외부 네트워크 호출은 YouTube Data API v3와 OpenAI API 두 가지뿐이며, 반드시 `src/services/`의 래퍼(youtube.ts, openai.ts)를 경유할 것. 컴포넌트에서 직접 fetch/SDK 호출 금지
 - CRITICAL: API 키는 localStorage(`fp:settings`)에서만 읽을 것. 코드·.env·빌드 산출물에 키 하드코딩 절대 금지
 - CRITICAL: 백엔드/서버 코드를 추가하지 말 것. 이 프로젝트는 정적 호스팅에 배포되는 순수 SPA
 - 컴포넌트는 `src/components/`, 타입은 `src/types/`, 순수 유틸은 `src/lib/`, 훅은 `src/hooks/`에 분리
 - localStorage 접근은 `src/services/storage.ts` 래퍼로만 (키: `fp:settings`, `fp:history`)
-- Claude 호출은 구조화 출력(`output_config.format`, json_schema) 사용. 기본 모델 `claude-sonnet-4-6`
+- OpenAI 호출은 구조화 출력(`response_format: json_schema`, `strict: true`) 사용. 기본 모델 `gpt-5.1`
 - 서비스 실패는 반드시 `AppError(code, retryable)`로 정규화할 것 (코드 목록은 `docs/ARCHITECTURE.md`). 사용자 메시지 매핑은 `ErrorBanner` 한 곳에만
 - UI는 `docs/UI_GUIDE.md`의 다크 미니멀 가이드를 따를 것 (AI 슬롭 안티패턴 금지 목록 포함)
 

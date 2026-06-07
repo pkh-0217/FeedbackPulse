@@ -45,7 +45,7 @@ const report: Report = {
 const info = {
   analyzedAt: '2026-06-07T14:30:00.000Z',
   analyzedCommentCount: 200,
-  model: 'claude-sonnet-4-6' as ModelId,
+  model: 'gpt-5.1' as ModelId,
 };
 
 describe('reportToText', () => {
@@ -81,7 +81,7 @@ describe('reportToText', () => {
 
   it('모델 id를 포함한다', () => {
     const text = reportToText(report, meta, info);
-    expect(text).toContain('claude-sonnet-4-6');
+    expect(text).toContain('gpt-5.1');
   });
 
   it('감성 분포를 개수와 비율로 포함한다', () => {

@@ -1,6 +1,6 @@
 export type Sentiment = 'positive' | 'negative' | 'neutral';
 
-// AnalysisOutput — Claude 구조화 출력 스키마와 1:1. 대표 댓글은 본문이 아니라 "인덱스 참조" (ADR-011)
+// AnalysisOutput — OpenAI 구조화 출력 스키마와 1:1. 대표 댓글은 본문이 아니라 "인덱스 참조" (ADR-011)
 export interface AnalysisOutput {
   sentiment: { positive: number; negative: number; neutral: number };
   strengths: string[]; // 3~7개 (프롬프트로 지시)

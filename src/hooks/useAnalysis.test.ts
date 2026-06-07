@@ -15,15 +15,15 @@ vi.mock('../services/youtube', () => ({
   fetchVideoMeta: h.fetchVideoMeta,
   fetchComments: h.fetchComments,
 }));
-vi.mock('../services/claude', () => ({ analyzeComments: h.analyzeComments }));
+vi.mock('../services/openai', () => ({ analyzeComments: h.analyzeComments }));
 
 import { useAnalysis } from './useAnalysis';
 
 const SETTINGS: Settings = {
-  v: 1,
+  v: 2,
   youtubeApiKey: 'yt',
-  anthropicApiKey: 'an',
-  model: 'claude-sonnet-4-6',
+  openaiApiKey: 'oa',
+  model: 'gpt-5.1',
 };
 
 const URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
@@ -189,7 +189,7 @@ describe('useAnalysis', () => {
   });
 
   it('analyzeComments 실패 → error(canRetryAnalysisOnly: true)', async () => {
-    h.analyzeComments.mockRejectedValue(appError('CLAUDE_OVERLOADED'));
+    h.analyzeComments.mockRejectedValue(appError('OPENAI_OVERLOADED'));
     const { result } = renderHook(() => useAnalysis(SETTINGS));
 
     await act(async () => {
@@ -199,13 +199,13 @@ describe('useAnalysis', () => {
     const state = result.current.state;
     expect(state.status).toBe('error');
     if (state.status === 'error') {
-      expect(state.error.code).toBe('CLAUDE_OVERLOADED');
+      expect(state.error.code).toBe('OPENAI_OVERLOADED');
       expect(state.canRetryAnalysisOnly).toBe(true);
     }
   });
 
   it('retryAnalysisOnly: YouTube 재호출 없이 analyzeComments만 재실행해 done 도달', async () => {
-    h.analyzeComments.mockRejectedValueOnce(appError('CLAUDE_OVERLOADED'));
+    h.analyzeComments.mockRejectedValueOnce(appError('OPENAI_OVERLOADED'));
     const { result } = renderHook(() => useAnalysis(SETTINGS));
 
     await act(async () => {
@@ -288,7 +288,7 @@ describe('useAnalysis', () => {
   });
 
   it('reset: idle로 복귀하고 보존된 댓글 폐기 → retryAnalysisOnly no-op', async () => {
-    h.analyzeComments.mockRejectedValue(appError('CLAUDE_OVERLOADED'));
+    h.analyzeComments.mockRejectedValue(appError('OPENAI_OVERLOADED'));
     const { result } = renderHook(() => useAnalysis(SETTINGS));
     await act(async () => {
       await result.current.start(URL);

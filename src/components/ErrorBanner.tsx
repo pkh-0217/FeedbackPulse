@@ -16,22 +16,22 @@ const MESSAGES: Record<AppErrorCode, string> = {
     '오늘의 YouTube API 사용량을 초과했습니다. 태평양 시간 자정에 초기화됩니다.',
   YT_FORBIDDEN:
     'YouTube API 키의 사용 권한이 제한되어 있습니다. 설정에서 키를 확인해 주세요.',
-  CLAUDE_KEY_INVALID: 'Anthropic API 키가 올바르지 않습니다. 설정에서 키를 확인해 주세요.',
-  CLAUDE_CREDIT: 'Anthropic 크레딧이 부족합니다. 콘솔에서 잔액을 확인해 주세요.',
-  CLAUDE_RATE_LIMITED: '요청이 많아 잠시 후 다시 시도해 주세요.',
-  CLAUDE_OVERLOADED: '요청이 많아 잠시 후 다시 시도해 주세요.',
-  CLAUDE_REFUSAL: '이 콘텐츠는 분석할 수 없습니다.',
-  CLAUDE_TRUNCATED: '분석 결과가 잘렸습니다. 다시 시도해 주세요.',
+  OPENAI_KEY_INVALID: 'OpenAI API 키가 올바르지 않습니다. 설정에서 키를 확인해 주세요.',
+  OPENAI_CREDIT: 'OpenAI 크레딧이 부족합니다. 결제 설정에서 잔액을 확인해 주세요.',
+  OPENAI_RATE_LIMITED: '요청이 많아 잠시 후 다시 시도해 주세요.',
+  OPENAI_OVERLOADED: '요청이 많아 잠시 후 다시 시도해 주세요.',
+  OPENAI_REFUSAL: '이 콘텐츠는 분석할 수 없습니다.',
+  OPENAI_TRUNCATED: '분석 결과가 잘렸습니다. 다시 시도해 주세요.',
   NETWORK: '네트워크 연결을 확인해 주세요.',
   ABORTED: '', // 도달하면 안 되지만 방어적으로 처리 (아래에서 null 렌더)
   STORAGE_FULL: '저장 공간이 부족해 히스토리를 저장하지 못했습니다. 오래된 항목을 삭제해 주세요.',
   UNKNOWN: '알 수 없는 오류가 발생했습니다.',
 };
 
-// 키 발급 가이드 / 콘솔 링크.
+// 키 발급 가이드 / 결제 설정 링크.
 const YT_GUIDE = 'https://console.cloud.google.com/apis/credentials';
-const ANTHROPIC_KEYS = 'https://console.anthropic.com/settings/keys';
-const ANTHROPIC_CONSOLE = 'https://console.anthropic.com/settings/billing';
+const OPENAI_KEYS = 'https://platform.openai.com/api-keys';
+const OPENAI_BILLING = 'https://platform.openai.com/settings/organization/billing/overview';
 
 const LINK_CLASS =
   'text-sm text-neutral-400 underline underline-offset-2 hover:text-neutral-200 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] focus-visible:outline-none';
@@ -67,7 +67,7 @@ export function ErrorBanner({
   if (error.code === 'ABORTED') return null;
 
   const isKeyError =
-    error.code === 'YT_KEY_INVALID' || error.code === 'CLAUDE_KEY_INVALID';
+    error.code === 'YT_KEY_INVALID' || error.code === 'OPENAI_KEY_INVALID';
   const showSettings = isKeyError && Boolean(onOpenSettings);
 
   // 재시도 버튼: 분석만 다시 시도가 가능하면 우선 (YouTube 쿼터 절약, ADR-008).
@@ -80,8 +80,8 @@ export function ErrorBanner({
 
   const hasGuideLink =
     error.code === 'YT_KEY_INVALID' ||
-    error.code === 'CLAUDE_KEY_INVALID' ||
-    error.code === 'CLAUDE_CREDIT';
+    error.code === 'OPENAI_KEY_INVALID' ||
+    error.code === 'OPENAI_CREDIT';
   const hasActions = showSettings || showRetry || hasGuideLink;
 
   return (
@@ -113,24 +113,24 @@ export function ErrorBanner({
             YouTube API 키 발급 안내
           </a>
         )}
-        {error.code === 'CLAUDE_KEY_INVALID' && (
+        {error.code === 'OPENAI_KEY_INVALID' && (
           <a
-            href={ANTHROPIC_KEYS}
+            href={OPENAI_KEYS}
             target="_blank"
             rel="noopener noreferrer"
             className={LINK_CLASS}
           >
-            Anthropic API 키 발급 안내
+            OpenAI API 키 발급 안내
           </a>
         )}
-        {error.code === 'CLAUDE_CREDIT' && (
+        {error.code === 'OPENAI_CREDIT' && (
           <a
-            href={ANTHROPIC_CONSOLE}
+            href={OPENAI_BILLING}
             target="_blank"
             rel="noopener noreferrer"
             className={LINK_CLASS}
           >
-            Anthropic 콘솔 열기
+            OpenAI 결제 설정 열기
           </a>
         )}
       </div>

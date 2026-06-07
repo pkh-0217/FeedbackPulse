@@ -15,7 +15,7 @@ const entry: HistoryEntry = {
   },
   analyzedAt: '2026-06-07T14:30:00Z',
   analyzedCommentCount: 42,
-  model: 'claude-sonnet-4-6',
+  model: 'gpt-5.1',
   report: {
     sentiment: { positive: 10, negative: 2, neutral: 3 },
     strengths: [],

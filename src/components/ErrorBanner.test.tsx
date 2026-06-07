@@ -13,12 +13,12 @@ const EXPECTED: Record<Exclude<AppErrorCode, 'ABORTED'>, string> = {
   YT_KEY_INVALID: 'YouTube API 키가 올바르지 않습니다',
   YT_QUOTA_EXCEEDED: '사용량을 초과',
   YT_FORBIDDEN: '사용 권한이 제한',
-  CLAUDE_KEY_INVALID: 'Anthropic API 키가 올바르지 않습니다',
-  CLAUDE_CREDIT: '크레딧이 부족',
-  CLAUDE_RATE_LIMITED: '요청이 많아',
-  CLAUDE_OVERLOADED: '요청이 많아',
-  CLAUDE_REFUSAL: '분석할 수 없습니다',
-  CLAUDE_TRUNCATED: '결과가 잘렸습니다',
+  OPENAI_KEY_INVALID: 'OpenAI API 키가 올바르지 않습니다',
+  OPENAI_CREDIT: '크레딧이 부족',
+  OPENAI_RATE_LIMITED: '요청이 많아',
+  OPENAI_OVERLOADED: '요청이 많아',
+  OPENAI_REFUSAL: '분석할 수 없습니다',
+  OPENAI_TRUNCATED: '결과가 잘렸습니다',
   NETWORK: '네트워크 연결을 확인',
   STORAGE_FULL: '저장 공간이 부족',
   UNKNOWN: '알 수 없는 오류',
@@ -49,15 +49,15 @@ describe('ErrorBanner', () => {
     expect(screen.getByRole('link', { name: 'YouTube API 키 발급 안내' })).toBeInTheDocument();
   });
 
-  it('shows 설정 열기 + 발급 안내 for CLAUDE_KEY_INVALID', () => {
-    render(<ErrorBanner error={appError('CLAUDE_KEY_INVALID')} onOpenSettings={vi.fn()} />);
+  it('shows 설정 열기 + 발급 안내 for OPENAI_KEY_INVALID', () => {
+    render(<ErrorBanner error={appError('OPENAI_KEY_INVALID')} onOpenSettings={vi.fn()} />);
     expect(screen.getByRole('button', { name: '설정 열기' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Anthropic API 키 발급 안내' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'OpenAI API 키 발급 안내' })).toBeInTheDocument();
   });
 
-  it('shows a console link for CLAUDE_CREDIT', () => {
-    render(<ErrorBanner error={appError('CLAUDE_CREDIT')} />);
-    expect(screen.getByRole('link', { name: 'Anthropic 콘솔 열기' })).toBeInTheDocument();
+  it('shows a billing link for OPENAI_CREDIT', () => {
+    render(<ErrorBanner error={appError('OPENAI_CREDIT')} />);
+    expect(screen.getByRole('link', { name: 'OpenAI 결제 설정 열기' })).toBeInTheDocument();
   });
 
   it('shows 다시 시도 for a retryable code and calls onRetry', async () => {
@@ -74,7 +74,7 @@ describe('ErrorBanner', () => {
     const onRetryAnalysisOnly = vi.fn();
     render(
       <ErrorBanner
-        error={appError('CLAUDE_OVERLOADED')}
+        error={appError('OPENAI_OVERLOADED')}
         onRetry={onRetry}
         onRetryAnalysisOnly={onRetryAnalysisOnly}
       />,

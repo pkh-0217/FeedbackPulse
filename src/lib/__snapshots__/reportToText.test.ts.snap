@@ -7,7 +7,7 @@ exports[`reportToText > 스냅샷 1`] = `
 - 영상: https://www.youtube.com/watch?v=dQw4w9WgXcQ
 - 분석 일시: 2026.06.07 14:30
 - 분석 댓글 수: 200
-- 모델: claude-sonnet-4-6
+- 모델: gpt-5.1
 
 ## 감성 분포
 

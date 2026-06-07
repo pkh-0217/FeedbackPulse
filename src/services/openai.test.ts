@@ -4,15 +4,17 @@ import type { AnalysisOutput } from '../types/report';
 import { AppError } from '../types/errors';
 import type { AppErrorCode } from '../types/errors';
 
-// SDK 모킹: 기본 export(Anthropic)는 생성자, 인스턴스는 messages.create/countTokens를 갖는다.
+// SDK 모킹: 기본 export(OpenAI)는 생성자, 인스턴스는 chat.completions.create/models.list를 갖는다.
 // 에러 클래스는 instanceof 분기를 위해 static으로 노출한다 (실제 SDK와 동일 구조).
 const h = vi.hoisted(() => {
   class MockAPIError extends Error {
     status?: number;
-    constructor(message?: string, status?: number) {
+    code?: string | null;
+    constructor(message?: string, status?: number, code?: string | null) {
       super(message);
       this.name = 'APIError';
       this.status = status;
+      this.code = code ?? null;
     }
   }
   class MockAuthenticationError extends MockAPIError {}
@@ -22,7 +24,7 @@ const h = vi.hoisted(() => {
   class MockAPIUserAbortError extends MockAPIError {}
   return {
     createMock: vi.fn(),
-    countTokensMock: vi.fn(),
+    listModelsMock: vi.fn(),
     MockAPIError,
     MockAuthenticationError,
     MockRateLimitError,
@@ -33,9 +35,10 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock('@anthropic-ai/sdk', () => {
-  class MockAnthropic {
-    messages = { create: h.createMock, countTokens: h.countTokensMock };
+vi.mock('openai', () => {
+  class MockOpenAI {
+    chat = { completions: { create: h.createMock } };
+    models = { list: h.listModelsMock };
     constructor(opts: unknown) {
       h.ctorArgs.push(opts);
     }
@@ -46,11 +49,11 @@ vi.mock('@anthropic-ai/sdk', () => {
     static APIConnectionError = h.MockAPIConnectionError;
     static APIUserAbortError = h.MockAPIUserAbortError;
   }
-  return { default: MockAnthropic };
+  return { default: MockOpenAI };
 });
 
 // SUT는 모킹 등록 이후에 import한다.
-import { analyzeComments, validateAnthropicKey } from './claude';
+import { analyzeComments, validateOpenAIKey } from './openai';
 
 const META: VideoMeta = {
   videoId: 'v123',
@@ -79,17 +82,29 @@ function baseOutput(): AnalysisOutput {
   };
 }
 
-// 가짜 Message 응답 (text 블록 1개).
-function message(output: unknown, stopReason: string = 'end_turn'): unknown {
+// 가짜 ChatCompletion 응답 (choices 1개).
+function completion(
+  output: unknown,
+  finishReason: string = 'stop',
+  refusal: string | null = null,
+): unknown {
   return {
-    id: 'msg_1',
-    type: 'message',
-    role: 'assistant',
-    model: 'claude-sonnet-4-6',
-    stop_reason: stopReason,
-    stop_sequence: null,
-    content: [{ type: 'text', text: JSON.stringify(output), citations: null }],
-    usage: { input_tokens: 1, output_tokens: 1 },
+    id: 'chatcmpl_1',
+    object: 'chat.completion',
+    created: 1,
+    model: 'gpt-5.1',
+    choices: [
+      {
+        index: 0,
+        finish_reason: finishReason,
+        message: {
+          role: 'assistant',
+          content: refusal === null ? JSON.stringify(output) : null,
+          refusal,
+        },
+      },
+    ],
+    usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
   };
 }
 
@@ -97,7 +112,7 @@ function input(overrides: Partial<Parameters<typeof analyzeComments>[0]> = {}) {
   return {
     meta: META,
     comments: COMMENTS,
-    model: 'claude-sonnet-4-6' as const,
+    model: 'gpt-5.1' as const,
     apiKey: 'sk-test',
     signal: new AbortController().signal,
     ...overrides,
@@ -108,16 +123,16 @@ async function expectCode(p: Promise<unknown>, code: AppErrorCode): Promise<void
   await expect(p).rejects.toMatchObject({ code });
 }
 
-describe('claude service', () => {
+describe('openai service', () => {
   beforeEach(() => {
     h.createMock.mockReset();
-    h.countTokensMock.mockReset();
+    h.listModelsMock.mockReset();
     h.ctorArgs.length = 0;
   });
 
   describe('analyzeComments', () => {
     it('converts AnalysisOutput into a Report, restoring original text/likeCount/commentId', async () => {
-      h.createMock.mockResolvedValue(message(baseOutput()));
+      h.createMock.mockResolvedValue(completion(baseOutput()));
 
       const report = await analyzeComments(input());
 
@@ -151,7 +166,7 @@ describe('claude service', () => {
         { sourceIndex: -1, sentiment: 'neutral', topic: '음수' },
         { sourceIndex: 1, sentiment: 'negative', topic: '음향' },
       ];
-      h.createMock.mockResolvedValue(message(output));
+      h.createMock.mockResolvedValue(completion(output));
 
       const report = await analyzeComments(input());
 
@@ -164,7 +179,7 @@ describe('claude service', () => {
         { sourceIndex: 50, sentiment: 'positive', topic: 'x' },
         { sourceIndex: 51, sentiment: 'negative', topic: 'y' },
       ];
-      h.createMock.mockResolvedValue(message(output));
+      h.createMock.mockResolvedValue(completion(output));
 
       const report = await analyzeComments(input());
 
@@ -172,36 +187,45 @@ describe('claude service', () => {
       expect(report.strengths).toHaveLength(3);
     });
 
-    it('maps stop_reason "refusal" to CLAUDE_REFUSAL', async () => {
-      h.createMock.mockResolvedValue(message(baseOutput(), 'refusal'));
-      await expectCode(analyzeComments(input()), 'CLAUDE_REFUSAL');
+    it('maps message.refusal to OPENAI_REFUSAL', async () => {
+      h.createMock.mockResolvedValue(completion(null, 'stop', '분석할 수 없습니다'));
+      await expectCode(analyzeComments(input()), 'OPENAI_REFUSAL');
     });
 
-    it('maps stop_reason "max_tokens" to CLAUDE_TRUNCATED', async () => {
-      h.createMock.mockResolvedValue(message(baseOutput(), 'max_tokens'));
-      await expectCode(analyzeComments(input()), 'CLAUDE_TRUNCATED');
+    it('maps finish_reason "content_filter" to OPENAI_REFUSAL', async () => {
+      h.createMock.mockResolvedValue(completion(baseOutput(), 'content_filter'));
+      await expectCode(analyzeComments(input()), 'OPENAI_REFUSAL');
     });
 
-    it('maps AuthenticationError (401) to CLAUDE_KEY_INVALID', async () => {
+    it('maps finish_reason "length" to OPENAI_TRUNCATED', async () => {
+      h.createMock.mockResolvedValue(completion(baseOutput(), 'length'));
+      await expectCode(analyzeComments(input()), 'OPENAI_TRUNCATED');
+    });
+
+    it('maps AuthenticationError (401) to OPENAI_KEY_INVALID', async () => {
       h.createMock.mockRejectedValue(new h.MockAuthenticationError('unauthorized', 401));
-      await expectCode(analyzeComments(input()), 'CLAUDE_KEY_INVALID');
+      await expectCode(analyzeComments(input()), 'OPENAI_KEY_INVALID');
     });
 
-    it('maps RateLimitError (429) to CLAUDE_RATE_LIMITED', async () => {
+    it('maps RateLimitError (429) to OPENAI_RATE_LIMITED', async () => {
       h.createMock.mockRejectedValue(new h.MockRateLimitError('slow down', 429));
-      await expectCode(analyzeComments(input()), 'CLAUDE_RATE_LIMITED');
+      await expectCode(analyzeComments(input()), 'OPENAI_RATE_LIMITED');
     });
 
-    it('maps a 5xx APIError to CLAUDE_OVERLOADED', async () => {
-      h.createMock.mockRejectedValue(new h.MockAPIError('overloaded', 529));
-      await expectCode(analyzeComments(input()), 'CLAUDE_OVERLOADED');
-    });
-
-    it('maps BadRequestError with a credit message to CLAUDE_CREDIT', async () => {
+    it('maps RateLimitError with insufficient_quota to OPENAI_CREDIT (크레딧 소진도 429)', async () => {
       h.createMock.mockRejectedValue(
-        new h.MockBadRequestError('Your credit balance is too low to access the API', 400),
+        new h.MockRateLimitError(
+          'You exceeded your current quota, please check your plan and billing details.',
+          429,
+          'insufficient_quota',
+        ),
       );
-      await expectCode(analyzeComments(input()), 'CLAUDE_CREDIT');
+      await expectCode(analyzeComments(input()), 'OPENAI_CREDIT');
+    });
+
+    it('maps a 5xx APIError to OPENAI_OVERLOADED', async () => {
+      h.createMock.mockRejectedValue(new h.MockAPIError('server error', 503));
+      await expectCode(analyzeComments(input()), 'OPENAI_OVERLOADED');
     });
 
     it('maps APIUserAbortError to ABORTED', async () => {
@@ -227,26 +251,30 @@ describe('claude service', () => {
       expect((thrown as AppError).cause).toBe(original);
     });
 
-    it('passes model, max_tokens 16000, and json_schema output_config; forwards the signal', async () => {
-      h.createMock.mockResolvedValue(message(baseOutput()));
+    it('passes model, max_completion_tokens 16000, and strict json_schema response_format; forwards the signal', async () => {
+      h.createMock.mockResolvedValue(completion(baseOutput()));
       const controller = new AbortController();
 
-      await analyzeComments(input({ model: 'claude-opus-4-8', signal: controller.signal }));
+      await analyzeComments(input({ model: 'gpt-5-mini', signal: controller.signal }));
 
       const [body, options] = h.createMock.mock.calls[0] as [
         Record<string, unknown>,
         { signal?: AbortSignal },
       ];
-      expect(body.model).toBe('claude-opus-4-8');
-      expect(body.max_tokens).toBe(16000);
-      const outputConfig = body.output_config as { format: { type: string; schema: unknown } };
-      expect(outputConfig.format.type).toBe('json_schema');
-      expect(outputConfig.format.schema).toBeTypeOf('object');
+      expect(body.model).toBe('gpt-5-mini');
+      expect(body.max_completion_tokens).toBe(16000);
+      const responseFormat = body.response_format as {
+        type: string;
+        json_schema: { name: string; strict: boolean; schema: unknown };
+      };
+      expect(responseFormat.type).toBe('json_schema');
+      expect(responseFormat.json_schema.strict).toBe(true);
+      expect(responseFormat.json_schema.schema).toBeTypeOf('object');
       expect(options.signal).toBe(controller.signal);
     });
 
     it('passes comments as a numbered list with like counts and no author info', async () => {
-      h.createMock.mockResolvedValue(message(baseOutput()));
+      h.createMock.mockResolvedValue(completion(baseOutput()));
 
       await analyzeComments(input());
 
@@ -262,7 +290,7 @@ describe('claude service', () => {
     });
 
     it('constructs the client with dangerouslyAllowBrowser', async () => {
-      h.createMock.mockResolvedValue(message(baseOutput()));
+      h.createMock.mockResolvedValue(completion(baseOutput()));
       await analyzeComments(input({ apiKey: 'sk-xyz' }));
       expect(h.ctorArgs[0]).toMatchObject({
         apiKey: 'sk-xyz',
@@ -271,26 +299,26 @@ describe('claude service', () => {
     });
   });
 
-  describe('validateAnthropicKey', () => {
-    it('returns true when countTokens succeeds', async () => {
-      h.countTokensMock.mockResolvedValue({ input_tokens: 1 });
-      await expect(validateAnthropicKey('sk-ok')).resolves.toBe(true);
+  describe('validateOpenAIKey', () => {
+    it('returns true when models.list succeeds', async () => {
+      h.listModelsMock.mockResolvedValue({ data: [] });
+      await expect(validateOpenAIKey('sk-ok')).resolves.toBe(true);
     });
 
     it('returns false on AuthenticationError (401)', async () => {
-      h.countTokensMock.mockRejectedValue(new h.MockAuthenticationError('bad key', 401));
-      await expect(validateAnthropicKey('sk-bad')).resolves.toBe(false);
+      h.listModelsMock.mockRejectedValue(new h.MockAuthenticationError('bad key', 401));
+      await expect(validateOpenAIKey('sk-bad')).resolves.toBe(false);
     });
 
     it('throws (does not return false) on a non-auth error', async () => {
-      h.countTokensMock.mockRejectedValue(new h.MockAPIConnectionError('offline'));
-      await expectCode(validateAnthropicKey('sk-x'), 'NETWORK');
+      h.listModelsMock.mockRejectedValue(new h.MockAPIConnectionError('offline'));
+      await expectCode(validateOpenAIKey('sk-x'), 'NETWORK');
     });
 
-    it('uses countTokens (the free endpoint), not create', async () => {
-      h.countTokensMock.mockResolvedValue({ input_tokens: 1 });
-      await validateAnthropicKey('sk-ok');
-      expect(h.countTokensMock).toHaveBeenCalledTimes(1);
+    it('uses models.list (the free endpoint), not create', async () => {
+      h.listModelsMock.mockResolvedValue({ data: [] });
+      await validateOpenAIKey('sk-ok');
+      expect(h.listModelsMock).toHaveBeenCalledTimes(1);
       expect(h.createMock).not.toHaveBeenCalled();
     });
   });

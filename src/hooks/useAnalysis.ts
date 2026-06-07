@@ -4,7 +4,7 @@ import type { Report } from '../types/report';
 import type { Settings } from '../types/settings';
 import { AppError, appError } from '../types/errors';
 import { fetchComments, fetchVideoMeta } from '../services/youtube';
-import { analyzeComments } from '../services/claude';
+import { analyzeComments } from '../services/openai';
 import { parseVideoId } from '../lib/parseVideoId';
 import { preprocess } from '../lib/preprocess';
 
@@ -77,7 +77,7 @@ export function useAnalysis(settings: Settings | null): {
     }
   }, []);
 
-  // 전처리된 댓글로 Claude 분석만 수행 (start와 retryAnalysisOnly가 공유).
+  // 전처리된 댓글로 OpenAI 분석만 수행 (start와 retryAnalysisOnly가 공유).
   const runAnalysis = useCallback(
     async (
       currentSettings: Settings,
@@ -92,7 +92,7 @@ export function useAnalysis(settings: Settings | null): {
         meta: preserved.meta,
         comments: preserved.comments,
         model: currentSettings.model,
-        apiKey: currentSettings.anthropicApiKey,
+        apiKey: currentSettings.openaiApiKey,
         signal: controller.signal,
       });
       setActive(controller, {

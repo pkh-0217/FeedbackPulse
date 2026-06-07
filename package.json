@@ -11,7 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.65.0",
+    "openai": "^6.42.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

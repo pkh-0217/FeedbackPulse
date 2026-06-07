@@ -1,20 +1,19 @@
-import Anthropic from '@anthropic-ai/sdk';
+import OpenAI from 'openai';
 import type { Comment, VideoMeta } from '../types/comment';
 import type { AnalysisOutput, Report } from '../types/report';
 import type { ModelId } from '../types/settings';
 import { AppError, appError } from '../types/errors';
 
-// Claude(Anthropic) API 래퍼 (ADR-003, ADR-004, ADR-011, ADR-012).
-// Anthropic SDK 호출은 이 모듈에만 존재한다 — 컴포넌트/훅에서 직접 호출 금지.
+// OpenAI API 래퍼 (ADR-014, ADR-004, ADR-011, ADR-012).
+// OpenAI SDK 호출은 이 모듈에만 존재한다 — 컴포넌트/훅에서 직접 호출 금지.
 // 모든 실패는 AppError로 정규화한다. 사용자 문구는 만들지 않는다(코드만 — ErrorBanner 소관, ADR-008).
 
-const MAX_TOKENS = 16000;
-// 키 검증용 모델 — countTokens는 무료라 모델 선택이 비용에 영향 없음 (ADR-012).
-const VALIDATE_MODEL = 'claude-sonnet-4-6';
+const MAX_COMPLETION_TOKENS = 16000;
 
 // 구조화 출력 스키마 — AnalysisOutput 타입과 1:1 (ADR-004).
-// 주의: minItems/maxItems 등 배열 길이 제약은 구조화 출력이 지원하지 않으므로 넣지 않는다.
-// 개수 범위(강점/개선점 3~7, 키워드 5~10, 대표 댓글 4~8)는 프롬프트로 지시한다.
+// strict 모드 요건: 모든 객체에 required 전체 나열 + additionalProperties: false.
+// 배열 길이 제약(minItems 등)은 지원하지 않으므로 개수 범위
+// (강점/개선점 3~7, 키워드 5~10, 대표 댓글 4~8)는 프롬프트로 지시한다.
 const ANALYSIS_SCHEMA: Record<string, unknown> = {
   type: 'object',
   properties: {
@@ -37,7 +36,7 @@ const ANALYSIS_SCHEMA: Record<string, unknown> = {
         type: 'object',
         properties: {
           sourceIndex: { type: 'integer' },
-          sentiment: { enum: ['positive', 'negative', 'neutral'] },
+          sentiment: { type: 'string', enum: ['positive', 'negative', 'neutral'] },
           topic: { type: 'string' },
         },
         required: ['sourceIndex', 'sentiment', 'topic'],
@@ -62,12 +61,6 @@ const SYSTEM_PROMPT = [
   '- 분석 결과(strengths, improvements, keywords, topic)는 댓글의 언어와 무관하게 반드시 한국어로 작성하세요.',
 ].join('\n');
 
-// 분석 단계 create 호출 파라미터.
-// SDK 0.65 타입에는 아직 output_config가 없으므로 교차 타입으로 확장한다 (실제 API는 지원, ADR-004).
-type AnalyzeCreateParams = Anthropic.MessageCreateParamsNonStreaming & {
-  output_config: { format: { type: 'json_schema'; schema: Record<string, unknown> } };
-};
-
 // SDK 타입 예외/취소를 일관되게 AppError로 변환한다. 원본은 cause로 보존.
 // 분기 순서 주의: 구체 클래스(Auth/RateLimit/BadRequest/Connection)를 generic APIError 5xx보다 먼저 검사한다.
 function toAppError(err: unknown): AppError {
@@ -75,38 +68,32 @@ function toAppError(err: unknown): AppError {
   if (err instanceof DOMException && err.name === 'AbortError') {
     return appError('ABORTED', { cause: err });
   }
-  if (err instanceof Anthropic.APIUserAbortError) {
+  if (err instanceof OpenAI.APIUserAbortError) {
     return appError('ABORTED', { cause: err });
   }
-  if (err instanceof Anthropic.AuthenticationError) {
-    return appError('CLAUDE_KEY_INVALID', { cause: err });
+  if (err instanceof OpenAI.AuthenticationError) {
+    return appError('OPENAI_KEY_INVALID', { cause: err });
   }
-  if (err instanceof Anthropic.RateLimitError) {
-    return appError('CLAUDE_RATE_LIMITED', { cause: err });
+  if (err instanceof OpenAI.RateLimitError) {
+    // OpenAI는 크레딧 소진도 429(insufficient_quota)로 반환한다 — 레이트 리밋과 구분.
+    return appError(isQuotaError(err) ? 'OPENAI_CREDIT' : 'OPENAI_RATE_LIMITED', { cause: err });
   }
-  if (err instanceof Anthropic.BadRequestError) {
-    return appError(isCreditError(err) ? 'CLAUDE_CREDIT' : 'UNKNOWN', { cause: err });
+  if (err instanceof OpenAI.BadRequestError) {
+    return appError(isQuotaError(err) ? 'OPENAI_CREDIT' : 'UNKNOWN', { cause: err });
   }
-  if (err instanceof Anthropic.APIConnectionError) {
+  if (err instanceof OpenAI.APIConnectionError) {
     return appError('NETWORK', { cause: err });
   }
-  if (err instanceof Anthropic.APIError && typeof err.status === 'number' && err.status >= 500) {
-    return appError('CLAUDE_OVERLOADED', { cause: err });
+  if (err instanceof OpenAI.APIError && typeof err.status === 'number' && err.status >= 500) {
+    return appError('OPENAI_OVERLOADED', { cause: err });
   }
   return appError('UNKNOWN', { cause: err });
 }
 
-function isCreditError(err: { message?: string }): boolean {
+function isQuotaError(err: { code?: string | null; message?: string }): boolean {
+  if (err.code === 'insufficient_quota') return true;
   const msg = (err.message ?? '').toLowerCase();
-  return msg.includes('credit') || msg.includes('billing');
-}
-
-// 응답의 첫 text 블록을 추출한다 (구조화 출력은 단일 text 블록).
-function firstText(message: Anthropic.Message): string {
-  const block = message.content.find(
-    (b): b is Anthropic.TextBlock => b.type === 'text',
-  );
-  return block?.text ?? '';
+  return msg.includes('quota') || msg.includes('billing');
 }
 
 // AnalysisOutput(인덱스 참조) → Report(원문 복원). ADR-011.
@@ -148,7 +135,7 @@ export async function analyzeComments(input: {
   signal: AbortSignal;
 }): Promise<Report> {
   const { meta, comments, model, apiKey, signal } = input;
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+  const client = new OpenAI({ apiKey, dangerouslyAllowBrowser: true });
 
   // 댓글을 번호 목록으로 전달 — text/likeCount만 (작성자 등 개인정보 제외, ADR-009).
   const numbered = comments
@@ -162,33 +149,40 @@ export async function analyzeComments(input: {
     numbered,
   ].join('\n');
 
-  const params: AnalyzeCreateParams = {
-    model,
-    max_tokens: MAX_TOKENS,
-    system: SYSTEM_PROMPT,
-    output_config: { format: { type: 'json_schema', schema: ANALYSIS_SCHEMA } },
-    messages: [{ role: 'user', content: userContent }],
-  };
-
-  let message: Anthropic.Message;
+  let completion: OpenAI.Chat.Completions.ChatCompletion;
   try {
-    // SDK 자동 재시도(기본 2회)에 위임 — 커스텀 재시도 없음 (ADR-008). 스트리밍 미사용 (ADR-003).
-    message = await client.messages.create(params, { signal });
+    // SDK 자동 재시도(기본 2회)에 위임 — 커스텀 재시도 없음 (ADR-008). 스트리밍 미사용 (ADR-014).
+    completion = await client.chat.completions.create(
+      {
+        model,
+        max_completion_tokens: MAX_COMPLETION_TOKENS,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: userContent },
+        ],
+        response_format: {
+          type: 'json_schema',
+          json_schema: { name: 'analysis_output', strict: true, schema: ANALYSIS_SCHEMA },
+        },
+      },
+      { signal },
+    );
   } catch (err) {
     throw toAppError(err);
   }
 
-  // 정상 응답이라도 stop_reason 검사 — 스키마가 보장되지 않는 경우.
-  if (message.stop_reason === 'refusal') {
-    throw appError('CLAUDE_REFUSAL', { cause: message });
+  // 정상 응답이라도 거부/절단 검사 — 스키마가 보장되지 않는 경우 (ADR-014).
+  const choice = completion.choices[0];
+  if (!choice || choice.message.refusal || choice.finish_reason === 'content_filter') {
+    throw appError('OPENAI_REFUSAL', { cause: completion });
   }
-  if (message.stop_reason === 'max_tokens') {
-    throw appError('CLAUDE_TRUNCATED', { cause: message });
+  if (choice.finish_reason === 'length') {
+    throw appError('OPENAI_TRUNCATED', { cause: completion });
   }
 
   let output: AnalysisOutput;
   try {
-    output = JSON.parse(firstText(message)) as AnalysisOutput;
+    output = JSON.parse(choice.message.content ?? '') as AnalysisOutput;
   } catch (err) {
     throw appError('UNKNOWN', { cause: err });
   }
@@ -196,18 +190,15 @@ export async function analyzeComments(input: {
   return toReport(output, comments);
 }
 
-export async function validateAnthropicKey(apiKey: string): Promise<boolean> {
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
+export async function validateOpenAIKey(apiKey: string): Promise<boolean> {
+  const client = new OpenAI({ apiKey, dangerouslyAllowBrowser: true });
   try {
-    // countTokens 1회 호출 (무료) — 키 유효성만 확인 (ADR-012).
-    await client.messages.countTokens({
-      model: VALIDATE_MODEL,
-      messages: [{ role: 'user', content: 'ping' }],
-    });
+    // models.list 1회 호출 (무료) — 키 유효성만 확인 (ADR-012).
+    await client.models.list();
     return true;
   } catch (err) {
     // 401만 false. 그 외(네트워크 등)는 AppError로 throw — 저장 허용 여부는 호출부가 결정.
-    if (err instanceof Anthropic.AuthenticationError) return false;
+    if (err instanceof OpenAI.AuthenticationError) return false;
     throw toAppError(err);
   }
 }

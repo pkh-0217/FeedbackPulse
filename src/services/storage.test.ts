@@ -17,10 +17,10 @@ const HISTORY_KEY = 'fp:history';
 
 function makeSettings(): Settings {
   return {
-    v: 1,
+    v: 2,
     youtubeApiKey: 'test-yt-key',
-    anthropicApiKey: 'test-anthropic-key',
-    model: 'claude-sonnet-4-6',
+    openaiApiKey: 'test-openai-key',
+    model: 'gpt-5.1',
   };
 }
 
@@ -36,7 +36,7 @@ function makeEntry(id: string): HistoryEntry {
     },
     analyzedAt: '2026-06-07T14:30:00.000Z',
     analyzedCommentCount: 42,
-    model: 'claude-sonnet-4-6',
+    model: 'gpt-5.1',
     report: {
       sentiment: { positive: 30, negative: 5, neutral: 7 },
       strengths: ['강점1', '강점2', '강점3'],
@@ -86,6 +86,20 @@ describe('storage service', () => {
 
     it('returns null and removes the key on corrupt JSON', () => {
       localStorage.setItem(SETTINGS_KEY, '{{{');
+      expect(loadSettings()).toBeNull();
+      expect(localStorage.getItem(SETTINGS_KEY)).toBeNull();
+    });
+
+    it('discards a v1 (Anthropic-era) settings schema and removes the key (ADR-014)', () => {
+      localStorage.setItem(
+        SETTINGS_KEY,
+        JSON.stringify({
+          v: 1,
+          youtubeApiKey: 'yt',
+          anthropicApiKey: 'an',
+          model: 'claude-sonnet-4-6',
+        }),
+      );
       expect(loadSettings()).toBeNull();
       expect(localStorage.getItem(SETTINGS_KEY)).toBeNull();
     });

@@ -13,7 +13,7 @@ const h = vi.hoisted(() => ({
   fetchComments: vi.fn(),
   validateYoutubeKey: vi.fn(),
   analyzeComments: vi.fn(),
-  validateAnthropicKey: vi.fn(),
+  validateOpenAIKey: vi.fn(),
   isStorageAvailable: vi.fn(),
   loadSettings: vi.fn(),
   loadHistory: vi.fn(),
@@ -29,9 +29,9 @@ vi.mock('./services/youtube', () => ({
   fetchComments: h.fetchComments,
   validateYoutubeKey: h.validateYoutubeKey,
 }));
-vi.mock('./services/claude', () => ({
+vi.mock('./services/openai', () => ({
   analyzeComments: h.analyzeComments,
-  validateAnthropicKey: h.validateAnthropicKey,
+  validateOpenAIKey: h.validateOpenAIKey,
 }));
 vi.mock('./services/storage', () => ({
   isStorageAvailable: h.isStorageAvailable,
@@ -47,10 +47,10 @@ vi.mock('./services/storage', () => ({
 import App from './App';
 
 const SETTINGS: Settings = {
-  v: 1,
+  v: 2,
   youtubeApiKey: 'yt',
-  anthropicApiKey: 'an',
-  model: 'claude-sonnet-4-6',
+  openaiApiKey: 'oa',
+  model: 'gpt-5.1',
 };
 
 const URL = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
@@ -83,7 +83,7 @@ const HISTORY_ENTRY: HistoryEntry = {
   meta: { ...META, title: '저장된 히스토리 영상' },
   analyzedAt: '2026-05-01T00:00:00.000Z',
   analyzedCommentCount: 10,
-  model: 'claude-sonnet-4-6',
+  model: 'gpt-5.1',
   report: { ...REPORT, strengths: ['히스토리에 저장된 강점'] },
 };
 

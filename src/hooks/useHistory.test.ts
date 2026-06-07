@@ -41,7 +41,7 @@ function entry(id: string): HistoryEntry {
     meta: META,
     analyzedAt: '2026-06-07T00:00:00.000Z',
     analyzedCommentCount: 1,
-    model: 'claude-sonnet-4-6',
+    model: 'gpt-5.1',
     report: REPORT,
   };
 }

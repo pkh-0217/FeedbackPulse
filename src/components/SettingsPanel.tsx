@@ -14,13 +14,13 @@ interface ModelOption {
 
 // 모델 설명은 PRD F4 문구 그대로.
 const MODELS: ModelOption[] = [
-  { id: 'claude-sonnet-4-6', label: 'claude-sonnet-4-6', desc: '품질·속도·비용 균형, 권장' },
-  { id: 'claude-opus-4-8', label: 'claude-opus-4-8', desc: '최고 품질, 느리고 비쌈' },
-  { id: 'claude-haiku-4-5', label: 'claude-haiku-4-5', desc: '가장 빠르고 저렴, 분석 깊이 낮음' },
+  { id: 'gpt-5.1', label: 'gpt-5.1', desc: '품질·속도·비용 균형, 권장' },
+  { id: 'gpt-5-mini', label: 'gpt-5-mini', desc: '빠르고 저렴, 가벼운 분석에 적합' },
+  { id: 'gpt-5-nano', label: 'gpt-5-nano', desc: '가장 빠르고 저렴, 분석 깊이 낮음' },
 ];
 
 const YT_GUIDE = 'https://console.cloud.google.com/apis/credentials';
-const ANTHROPIC_GUIDE = 'https://console.anthropic.com/settings/keys';
+const OPENAI_GUIDE = 'https://platform.openai.com/api-keys';
 
 const INPUT_CLASS =
   'w-full rounded-lg border border-neutral-800 bg-neutral-900 px-4 py-3 text-neutral-100 placeholder:text-neutral-500 focus:border-neutral-600 focus:outline-none';
@@ -29,10 +29,10 @@ const LINK_CLASS =
 
 interface SettingsPanelProps {
   settings: Settings | null;
-  validation: { youtube: KeyValidation; anthropic: KeyValidation };
+  validation: { youtube: KeyValidation; openai: KeyValidation };
   onSave: (next: {
     youtubeApiKey: string;
-    anthropicApiKey: string;
+    openaiApiKey: string;
     model: ModelId;
   }) => void;
   onClearKeys: () => void;
@@ -74,14 +74,14 @@ export function SettingsPanel({
   onClose,
 }: SettingsPanelProps) {
   const [youtubeApiKey, setYoutubeApiKey] = useState(settings?.youtubeApiKey ?? '');
-  const [anthropicApiKey, setAnthropicApiKey] = useState(settings?.anthropicApiKey ?? '');
+  const [openaiApiKey, setOpenaiApiKey] = useState(settings?.openaiApiKey ?? '');
   const [model, setModel] = useState<ModelId>(settings?.model ?? DEFAULT_MODEL);
   const [showYoutube, setShowYoutube] = useState(false);
-  const [showAnthropic, setShowAnthropic] = useState(false);
+  const [showOpenai, setShowOpenai] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
   const handleSave = () => {
-    onSave({ youtubeApiKey: youtubeApiKey.trim(), anthropicApiKey: anthropicApiKey.trim(), model });
+    onSave({ youtubeApiKey: youtubeApiKey.trim(), openaiApiKey: openaiApiKey.trim(), model });
   };
 
   return (
@@ -129,35 +129,35 @@ export function SettingsPanel({
           <ValidationStatus status={validation.youtube} />
         </div>
 
-        {/* Anthropic 키 */}
+        {/* OpenAI 키 */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label htmlFor="fp-anthropic-key" className="text-sm text-neutral-300">
-              Anthropic API 키
+            <label htmlFor="fp-openai-key" className="text-sm text-neutral-300">
+              OpenAI API 키
             </label>
-            <a href={ANTHROPIC_GUIDE} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
+            <a href={OPENAI_GUIDE} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>
               발급 안내
             </a>
           </div>
           <div className="flex gap-2">
             <input
-              id="fp-anthropic-key"
-              type={showAnthropic ? 'text' : 'password'}
-              value={anthropicApiKey}
-              onChange={(e) => setAnthropicApiKey(e.target.value)}
+              id="fp-openai-key"
+              type={showOpenai ? 'text' : 'password'}
+              value={openaiApiKey}
+              onChange={(e) => setOpenaiApiKey(e.target.value)}
               autoComplete="off"
               className={INPUT_CLASS}
             />
             <button
               type="button"
-              onClick={() => setShowAnthropic((v) => !v)}
-              aria-label={showAnthropic ? 'Anthropic 키 가리기' : 'Anthropic 키 보기'}
+              onClick={() => setShowOpenai((v) => !v)}
+              aria-label={showOpenai ? 'OpenAI 키 가리기' : 'OpenAI 키 보기'}
               className="shrink-0 rounded-lg border border-neutral-800 bg-neutral-900 px-3 text-sm text-neutral-300 hover:border-neutral-600 hover:text-white focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] focus-visible:outline-none"
             >
-              {showAnthropic ? '가리기' : '보기'}
+              {showOpenai ? '가리기' : '보기'}
             </button>
           </div>
-          <ValidationStatus status={validation.anthropic} />
+          <ValidationStatus status={validation.openai} />
         </div>
 
         {/* 모델 선택 */}
@@ -210,7 +210,7 @@ export function SettingsPanel({
                 onClick={() => {
                   setConfirmClear(false);
                   setYoutubeApiKey('');
-                  setAnthropicApiKey('');
+                  setOpenaiApiKey('');
                   onClearKeys();
                 }}
                 className="text-red-400 hover:text-red-300 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0a] focus-visible:outline-none"

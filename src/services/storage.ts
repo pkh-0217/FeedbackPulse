@@ -64,7 +64,13 @@ export function loadSettings(): Settings | null {
   const raw = backend.getItem(SETTINGS_KEY);
   if (raw === null) return null;
   try {
-    return JSON.parse(raw) as Settings;
+    const parsed = JSON.parse(raw) as Partial<Settings> | null;
+    // 구버전 스키마(v1 — Anthropic 키)는 폐기한다 — OpenAI 키 재입력 필요 (ADR-014).
+    if (parsed?.v !== 2) {
+      backend.removeItem(SETTINGS_KEY);
+      return null;
+    }
+    return parsed as Settings;
   } catch {
     backend.removeItem(SETTINGS_KEY);
     return null;

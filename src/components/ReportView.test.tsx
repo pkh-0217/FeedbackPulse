@@ -35,7 +35,7 @@ const baseProps = {
   meta,
   analyzedAt: '2026-06-07T14:30:00Z',
   analyzedCommentCount: 15,
-  model: 'claude-sonnet-4-6' as const,
+  model: 'gpt-5.1' as const,
 };
 
 describe('ReportView', () => {
@@ -47,7 +47,7 @@ describe('ReportView', () => {
     expect(titleLink).toHaveAttribute('href', 'https://www.youtube.com/watch?v=vid');
     expect(screen.getByText('채널명')).toBeInTheDocument();
     expect(screen.getByText(/2026\.06\.07 14:30/)).toBeInTheDocument();
-    expect(screen.getByText('claude-sonnet-4-6')).toBeInTheDocument();
+    expect(screen.getByText('gpt-5.1')).toBeInTheDocument();
 
     // 4 섹션
     expect(screen.getByText('강점 항목 1')).toBeInTheDocument();
