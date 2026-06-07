@@ -30,4 +30,24 @@ describe('CommentQuote', () => {
     expect(screen.getByText('긍정')).toBeInTheDocument();
     expect(screen.getByText(/1,234/)).toBeInTheDocument();
   });
+
+  it('applies a sentiment-colored left border and a tinted sentiment badge', () => {
+    render(<CommentQuote comment={comment} videoId="vid_123" />);
+    const link = screen.getByRole('link');
+    expect(link).toHaveClass('border-l-2', 'border-l-green-500');
+
+    // 감성 뱃지: 색 틴트 배경 + 텍스트 라벨 (색에만 의존 금지)
+    const badge = screen.getByText('긍정');
+    expect(badge.className).toMatch(/bg-green-500\/10/);
+  });
+
+  it('uses the matching color for negative/neutral sentiments', () => {
+    const { rerender } = render(
+      <CommentQuote comment={{ ...comment, sentiment: 'negative' }} videoId="v" />,
+    );
+    expect(screen.getByRole('link')).toHaveClass('border-l-red-500');
+
+    rerender(<CommentQuote comment={{ ...comment, sentiment: 'neutral' }} videoId="v" />);
+    expect(screen.getByRole('link')).toHaveClass('border-l-neutral-500');
+  });
 });

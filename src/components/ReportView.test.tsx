@@ -52,7 +52,7 @@ const baseProps = {
 };
 
 describe('ReportView', () => {
-  it('renders header meta and all four report sections', () => {
+  it('renders header meta and all report sections', () => {
     render(<ReportView {...baseProps} />);
 
     // 헤더 메타
@@ -62,11 +62,39 @@ describe('ReportView', () => {
     expect(screen.getByText(/2026\.06\.07 14:30/)).toBeInTheDocument();
     expect(screen.getByText('gpt-5.1')).toBeInTheDocument();
 
-    // 4 섹션 (강점/액션 아이템은 label — detail 형태로 렌더)
+    // ① AI 총평
+    expect(screen.getByText('전반적으로 긍정적인 반응입니다.')).toBeInTheDocument();
+
+    // ② KPI 카드 4개 (라벨)
+    expect(screen.getByText('긍정 비율')).toBeInTheDocument();
+    expect(screen.getByText('분석 댓글 수')).toBeInTheDocument();
+    expect(screen.getByText('높은 우선순위 액션')).toBeInTheDocument();
+    expect(screen.getByText('TOP 키워드')).toBeInTheDocument();
+
+    // ③④⑤⑥ 차트·강점·액션·대표 댓글 (강점/액션은 label — detail 형태)
+    expect(screen.getByText('감성 분포')).toBeInTheDocument();
+    expect(screen.getByText('키워드 TOP 10')).toBeInTheDocument();
     expect(screen.getByText(/강점 항목 1/)).toBeInTheDocument();
     expect(screen.getByText(/개선 항목 1/)).toBeInTheDocument();
-    expect(screen.getByText('키워드A')).toBeInTheDocument();
+    // 키워드A는 KPI(TOP 키워드)와 키워드 차트 양쪽에 등장
+    expect(screen.getAllByText('키워드A').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('대표 댓글 원문')).toBeInTheDocument();
+  });
+
+  it('places summary and KPI before the charts (PRD F2 order)', () => {
+    const { container } = render(<ReportView {...baseProps} />);
+    const html = container.innerHTML;
+    const summaryIdx = html.indexOf('전반적으로 긍정적인 반응입니다.');
+    const kpiIdx = html.indexOf('긍정 비율');
+    const chartIdx = html.indexOf('감성 분포');
+    const strengthsIdx = html.indexOf('강점 항목 1');
+    const commentIdx = html.indexOf('대표 댓글 원문');
+
+    expect(summaryIdx).toBeGreaterThanOrEqual(0);
+    expect(summaryIdx).toBeLessThan(kpiIdx);
+    expect(kpiIdx).toBeLessThan(chartIdx);
+    expect(chartIdx).toBeLessThan(strengthsIdx);
+    expect(strengthsIdx).toBeLessThan(commentIdx);
   });
 
   it('shows the low-reliability warning banner only when lowReliability is set', () => {

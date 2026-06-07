@@ -45,7 +45,10 @@
     {
       "step": 5,
       "name": "report-view",
-      "status": "pending"
+      "status": "completed",
+      "started_at": "2026-06-08T00:03:09+0900",
+      "summary": "ReportView를 PRD F2 6섹션 순서로 재구성(헤더 → ①AI 총평 강조 카드 → ②KpiCards → ③④도넛+키워드 2col → ⑤강점+액션 2col → ⑥대표 댓글). CommentQuote에 감성색 좌측 보더(border-l-2)·틴트 감성 뱃지·토픽 태그 추가(딥링크·원문·좋아요 불변). Skeleton을 총평+KPI4+차트2col+카드2col로 재배치. TDD로 총평/KPI/섹션 순서·보더/뱃지 클래스 단언 추가. build/test(222)/lint green.",
+      "completed_at": "2026-06-08T00:06:30+0900"
     },
     {
       "step": 6,

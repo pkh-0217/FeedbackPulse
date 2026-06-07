@@ -17,13 +17,40 @@ export function Skeleton() {
         </div>
       </div>
 
-      {/* 감성 분포 */}
-      <div className="space-y-4 rounded-lg border border-neutral-800 bg-[#141414] p-6">
-        <Block className="h-4 w-24" />
-        <Block className="h-3 w-full" />
+      {/* ① AI 총평 */}
+      <div className="space-y-3 rounded-lg border border-neutral-800 bg-[#141414] p-6">
+        <Block className="h-4 w-20" />
+        <Block className="h-5 w-full" />
+        <Block className="h-5 w-4/5" />
       </div>
 
-      {/* 강점 / 개선점 */}
+      {/* ② KPI 카드 4개 */}
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className="space-y-3 rounded-lg border border-neutral-800 bg-[#141414] p-6"
+          >
+            <Block className="h-4 w-20" />
+            <Block className="h-8 w-16" />
+          </div>
+        ))}
+      </div>
+
+      {/* ③④ 차트 2-col */}
+      <div className="grid gap-8 md:grid-cols-2">
+        {[0, 1].map((col) => (
+          <div
+            key={col}
+            className="space-y-4 rounded-lg border border-neutral-800 bg-[#141414] p-6"
+          >
+            <Block className="h-4 w-24" />
+            <Block className="h-32 w-full" />
+          </div>
+        ))}
+      </div>
+
+      {/* ⑤ 강점 / 액션 아이템 2-col */}
       <div className="grid gap-8 md:grid-cols-2">
         {[0, 1].map((col) => (
           <div

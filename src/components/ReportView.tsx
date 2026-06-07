@@ -6,10 +6,11 @@ import { SentimentChart } from './SentimentChart';
 import { StrengthsCard } from './StrengthsCard';
 import { ActionItemsCard } from './ActionItemsCard';
 import { KeywordChart } from './KeywordChart';
+import { KpiCards } from './KpiCards';
 import { CommentQuote } from './CommentQuote';
 import { SampleReportBanner } from './SampleReportBanner';
 
-// 리포트 컨테이너 (PRD F2). 헤더 메타 + 4섹션 + 텍스트 복사.
+// 리포트 컨테이너 (PRD F2). 헤더 메타 → ①총평 → ②KPI → ③④차트 2col → ⑤강점/액션 2col → ⑥대표 댓글 + 텍스트 복사.
 // 서비스/스토리지를 직접 호출하지 않고 props·콜백으로만 동작한다 (CLAUDE.md CRITICAL).
 // 복사는 navigator.clipboard만 사용 (외부 네트워크 아님 — 허용).
 
@@ -124,15 +125,30 @@ export function ReportView({
         </div>
       )}
 
-      <SentimentChart sentiment={report.sentiment} />
+      {/* ① AI 총평 — 최상단 강조 (10초 안에 전체 파악) */}
+      <section className="rounded-lg border border-neutral-800 bg-[#141414] p-6">
+        <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-neutral-400">
+          AI 총평
+        </h2>
+        <p className="text-lg leading-relaxed text-neutral-200">{report.summary}</p>
+      </section>
 
+      {/* ② KPI 요약 카드 4개 */}
+      <KpiCards report={report} analyzedCommentCount={analyzedCommentCount} />
+
+      {/* ③④ 시각 데이터 — 도넛 + 키워드 막대 (모바일 1-col 폴백) */}
+      <div className="grid gap-8 md:grid-cols-2">
+        <SentimentChart sentiment={report.sentiment} />
+        <KeywordChart keywords={report.keywords} />
+      </div>
+
+      {/* ⑤ 강점 / 액션 아이템 */}
       <div className="grid gap-8 md:grid-cols-2">
         <StrengthsCard strengths={report.strengths} />
         <ActionItemsCard actionItems={report.actionItems} />
       </div>
 
-      <KeywordChart keywords={report.keywords} />
-
+      {/* ⑥ 대표 댓글 (근거) */}
       <section className="space-y-3">
         <h2 className="text-sm font-medium uppercase tracking-wide text-neutral-400">
           대표 댓글
