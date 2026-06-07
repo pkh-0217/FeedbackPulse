@@ -1,0 +1,14 @@
+{
+  "project": "FeedbackPulse",
+  "phase": "1-report-redesign",
+  "steps": [
+    { "step": 0, "name": "report-schema-v2", "status": "pending" },
+    { "step": 1, "name": "openai-schema-v2", "status": "pending" },
+    { "step": 2, "name": "report-to-text", "status": "pending" },
+    { "step": 3, "name": "chart-components", "status": "pending" },
+    { "step": 4, "name": "insight-components", "status": "pending" },
+    { "step": 5, "name": "report-view", "status": "pending" },
+    { "step": 6, "name": "progress-and-entry", "status": "pending" },
+    { "step": 7, "name": "final-audit", "status": "pending" }
+  ]
+}
