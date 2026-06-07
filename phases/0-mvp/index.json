@@ -16,7 +16,7 @@
       "status": "completed",
       "started_at": "2026-06-07T16:52:23+0900",
       "summary": "src/types 4종: comment.ts(Comment, VideoMeta), report.ts(Sentiment, AnalysisOutput, Report), settings.ts(ModelId, Settings, DEFAULT_MODEL), errors.ts(AppErrorCode 17개 union, RETRYABLE_CODES, AppError 클래스, appError 팩토리). errors.test.ts TDD 9케이스. AC 3종(build/test/lint) 통과.",
-      "completed_at": "2026-06-07T16:53:30+0900"
+      "completed_at": "2026-06-07T16:53:59+0900"
     },
     {
       "step": 2,
