@@ -40,7 +40,7 @@
       "status": "completed",
       "started_at": "2026-06-07T17:00:41+0900",
       "summary": "src/services/youtube.ts (전역 fetch만, TDD 19케이스): fetchVideoMeta(items 빈 배열→VIDEO_NOT_FOUND, 썸네일 직접 구성, commentCount number 변환) / fetchComments(relevance·maxResults=100·plainText, nextPageToken 최대 3페이지·조기 종료, 페이지당 onProgress(누적), id/text/likeCount만 추출) / validateYoutubeKey(jNQXAC9IVRw 1유닛, ok→true·400/403→false, 네트워크 예외는 throw). 공통 정규화 헬퍼: getJson+responseToError(reason commentsDisabled/quotaExceeded 우선, status 폴백 400→YT_KEY_INVALID·404→VIDEO_NOT_FOUND·403→YT_FORBIDDEN·그 외 UNKNOWN), toAppError(TypeError→NETWORK·AbortError→ABORTED), cause로 원본 보존. AC 3종(test 99통과/build/lint) 통과.",
-      "completed_at": "2026-06-07T17:04:00+0900"
+      "completed_at": "2026-06-07T17:04:34+0900"
     },
     {
       "step": 5,
