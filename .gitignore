@@ -1,6 +1,10 @@
 # dependencies
 node_modules/
 
+# python
+__pycache__/
+.pytest_cache/
+
 # build outputs (Vite)
 dist/
 

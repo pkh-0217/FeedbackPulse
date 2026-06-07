@@ -3,13 +3,15 @@
 Harness Step Executor — phase 내 step을 순차 실행하고 자가 교정한다.
 
 Usage:
-    python3 scripts/execute.py <phase-dir> [--push]
+    py scripts/execute.py <phase-dir> [--push]      # Windows
+    python3 scripts/execute.py <phase-dir> [--push]  # macOS/Linux
 """
 
 import argparse
 import contextlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -178,11 +180,11 @@ class StepExecutor:
         sections = []
         claude_md = ROOT / "CLAUDE.md"
         if claude_md.exists():
-            sections.append(f"## 프로젝트 규칙 (CLAUDE.md)\n\n{claude_md.read_text()}")
+            sections.append(f"## 프로젝트 규칙 (CLAUDE.md)\n\n{claude_md.read_text(encoding='utf-8')}")
         docs_dir = ROOT / "docs"
         if docs_dir.is_dir():
             for doc in sorted(docs_dir.glob("*.md")):
-                sections.append(f"## {doc.stem}\n\n{doc.read_text()}")
+                sections.append(f"## {doc.stem}\n\n{doc.read_text(encoding='utf-8')}")
         return "\n\n---\n\n".join(sections) if sections else ""
 
     @staticmethod
@@ -230,28 +232,41 @@ class StepExecutor:
         step_num, step_name = step["step"], step["name"]
         step_file = self._phase_dir / f"step{step_num}.md"
 
+        # Windows에서 claude.cmd 셔임을 찾으려면 which 해석이 필요하다
+        claude_cli = shutil.which("claude")
+        if claude_cli is None:
+            print("  ERROR: 'claude' CLI를 찾을 수 없습니다. PATH를 확인하세요.")
+            sys.exit(1)
+
         if not step_file.exists():
             print(f"  ERROR: {step_file} not found")
             sys.exit(1)
 
-        prompt = preamble + step_file.read_text()
-        result = subprocess.run(
-            ["claude", "-p", "--dangerously-skip-permissions", "--output-format", "json", prompt],
-            cwd=self._root, capture_output=True, text=True, timeout=1800,
-        )
+        prompt = preamble + step_file.read_text(encoding="utf-8")
+        try:
+            # 프롬프트는 stdin으로 전달한다 (Windows 명령줄 32K 한도 회피)
+            result = subprocess.run(
+                [claude_cli, "-p", "--dangerously-skip-permissions", "--output-format", "json"],
+                input=prompt, cwd=self._root, capture_output=True, text=True,
+                encoding="utf-8", errors="replace", timeout=1800,
+            )
+            exit_code, stdout, stderr = result.returncode, result.stdout, result.stderr
+        except subprocess.TimeoutExpired:
+            # 크래시 대신 실패로 정규화 → 상위 retry 루프가 처리
+            exit_code, stdout, stderr = -1, "", "Claude 호출이 시간 초과(timeout 1800s)되었습니다."
 
-        if result.returncode != 0:
-            print(f"\n  WARN: Claude가 비정상 종료됨 (code {result.returncode})")
-            if result.stderr:
-                print(f"  stderr: {result.stderr[:500]}")
+        if exit_code != 0:
+            print(f"\n  WARN: Claude가 비정상 종료됨 (code {exit_code})")
+            if stderr:
+                print(f"  stderr: {stderr[:500]}")
 
         output = {
             "step": step_num, "name": step_name,
-            "exitCode": result.returncode,
-            "stdout": result.stdout, "stderr": result.stderr,
+            "exitCode": exit_code,
+            "stdout": stdout, "stderr": stderr,
         }
         out_path = self._phase_dir / f"step{step_num}-output.json"
-        with open(out_path, "w") as f:
+        with open(out_path, "w", encoding="utf-8") as f:
             json.dump(output, f, indent=2, ensure_ascii=False)
 
         return output

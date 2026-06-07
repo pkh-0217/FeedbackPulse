@@ -1,3 +1,7 @@
+---
+description: 변경 사항을 프로젝트 문서(CLAUDE.md, ARCHITECTURE, ADR) 기준 체크리스트로 리뷰
+---
+
 이 프로젝트의 변경 사항을 리뷰하라.
 
 먼저 다음 문서들을 읽어라:

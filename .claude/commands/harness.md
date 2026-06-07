@@ -1,3 +1,7 @@
+---
+description: Harness 프레임워크 워크플로우 — 탐색→논의→step 설계→파일 생성→execute.py 실행
+---
+
 이 프로젝트는 Harness 프레임워크를 사용한다. 아래 워크플로우에 따라 작업을 진행하라.
 
 ---
@@ -132,8 +136,8 @@ npm test        # 테스트 통과
 ### E. 실행
 
 ```bash
-python3 scripts/execute.py {task-name}        # 순차 실행
-python3 scripts/execute.py {task-name} --push  # 실행 후 push
+py scripts/execute.py {task-name}         # 순차 실행 (Windows; macOS/Linux는 python3)
+py scripts/execute.py {task-name} --push  # 실행 후 push
 ```
 
 execute.py가 자동으로 처리하는 것:

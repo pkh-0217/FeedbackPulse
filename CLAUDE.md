@@ -28,3 +28,8 @@ npm run dev      # 개발 서버 (Vite)
 npm run build    # 프로덕션 빌드 (tsc + vite build)
 npm run lint     # ESLint
 npm run test     # 테스트 (Vitest)
+py scripts/execute.py <task>   # 하네스 step 순차 실행 (Windows; macOS/Linux는 python3)
+
+## 환경 주의사항 (Windows)
+- package.json의 test 스크립트는 반드시 `vitest run`으로 정의할 것 (watch 모드 금지 — Stop 훅과 AC 검증이 멈추지 않도록)
+- Python 스크립트는 `py` 런처로 실행. 파일 I/O는 항상 `encoding="utf-8"` 명시 (시스템 기본이 cp949)
