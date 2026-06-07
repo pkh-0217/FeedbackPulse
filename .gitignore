@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# build outputs (Vite)
+dist/
+
+# test coverage
+coverage/
+
+# env files — API 키는 localStorage에서만 관리 (CLAUDE.md 참조)
+.env
+.env.*
+
+# local claude settings
+.claude/settings.local.json
+
+# phase execution outputs
+phases/**/phase*-output.json
+phases/**/step*-output.json
