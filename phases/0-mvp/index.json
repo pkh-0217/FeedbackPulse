@@ -7,7 +7,8 @@
       "name": "project-setup",
       "status": "completed",
       "started_at": "2026-06-07T16:49:08+0900",
-      "summary": "Vite 6 + React 19 + TS strict + Tailwind v4(@tailwindcss/vite) + Vitest 3 정적 SPA 셸 스캐폴드 (package.json/vite.config.ts/tsconfig 3종/eslint.config.js/index.html/src: main,App,index.css,vite-env.d.ts,test/setup, App.test.tsx). AC 4종(install/build/test/lint) 전부 통과."
+      "summary": "Vite 6 + React 19 + TS strict + Tailwind v4(@tailwindcss/vite) + Vitest 3 정적 SPA 셸 스캐폴드 (package.json/vite.config.ts/tsconfig 3종/eslint.config.js/index.html/src: main,App,index.css,vite-env.d.ts,test/setup, App.test.tsx). AC 4종(install/build/test/lint) 전부 통과.",
+      "completed_at": "2026-06-07T16:51:18+0900"
     },
     {
       "step": 1,
