@@ -10,6 +10,12 @@ const SENTIMENT_LABEL: Record<Sentiment, string> = {
   neutral: '중립',
 };
 
+const PRIORITY_LABEL: Record<'high' | 'medium' | 'low', string> = {
+  high: '높음',
+  medium: '중간',
+  low: '낮음',
+};
+
 // 1,234 형식 (천 단위 구분)
 function fmtNum(n: number): string {
   return n.toLocaleString('en-US');
@@ -50,6 +56,11 @@ export function reportToText(
   lines.push(`- 모델: ${info.model}`);
   lines.push('');
 
+  lines.push('## 총평');
+  lines.push('');
+  lines.push(report.summary);
+  lines.push('');
+
   lines.push('## 감성 분포');
   lines.push('');
   lines.push(`- 긍정: ${fmtNum(sentiment.positive)}개 (${pct(sentiment.positive, total)}%)`);
@@ -57,19 +68,22 @@ export function reportToText(
   lines.push(`- 중립: ${fmtNum(sentiment.neutral)}개 (${pct(sentiment.neutral, total)}%)`);
   lines.push('');
 
+  // 키워드는 입력 Report에서 이미 mentionCount 내림차순 정렬·10개 절단됨 (openai.ts toReport) — 그대로 출력.
+  lines.push('## 키워드 TOP 10');
+  lines.push('');
+  for (const k of report.keywords) lines.push(`- ${k.text}(${fmtNum(k.mentionCount)}회)`);
+  lines.push('');
+
   lines.push('## 강점');
   lines.push('');
-  for (const s of report.strengths) lines.push(`- ${s.label} — ${s.detail}`);
+  for (const s of report.strengths) lines.push(`- **${s.label}** — ${s.detail}`);
   lines.push('');
 
   lines.push('## 액션 아이템');
   lines.push('');
-  for (const a of report.actionItems) lines.push(`- ${a.label} — ${a.detail}`);
-  lines.push('');
-
-  lines.push('## 키워드');
-  lines.push('');
-  lines.push(report.keywords.map((k) => k.text).join(', '));
+  for (const a of report.actionItems) {
+    lines.push(`- [${PRIORITY_LABEL[a.priority]}] **${a.label}** — ${a.detail}`);
+  }
   lines.push('');
 
   lines.push('## 대표 댓글');

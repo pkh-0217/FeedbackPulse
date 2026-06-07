@@ -115,12 +115,41 @@ describe('reportToText', () => {
     expect(text).toContain('중립');
   });
 
-  it('강점/개선점/키워드/대표 댓글 항목을 포함한다', () => {
+  it('강점/액션 아이템/키워드/대표 댓글 항목을 포함한다', () => {
     const text = reportToText(report, meta, info);
     expect(text).toContain('편집이 깔끔하다');
     expect(text).toContain('영상이 조금 길다');
     expect(text).toContain('편집');
     expect(text).toContain('정말 유익한 영상이었어요');
+  });
+
+  it('총평(summary) 본문을 포함한다', () => {
+    const text = reportToText(report, meta, info);
+    expect(text).toContain('## 총평');
+    expect(text).toContain('전반적으로 긍정적인 반응이지만 자막에 대한 요청이 있습니다.');
+  });
+
+  it('키워드를 텍스트(N회) 형식으로 포함한다', () => {
+    const text = reportToText(report, meta, info);
+    expect(text).toContain('편집(10회)');
+    expect(text).toContain('길이(2회)');
+  });
+
+  it('강점을 label/detail을 연결해 출력한다', () => {
+    const text = reportToText(report, meta, info);
+    expect(text).toContain('- **편집** — 편집이 깔끔하다');
+  });
+
+  it('액션 아이템을 우선순위 라벨 + label/detail로 출력한다', () => {
+    const text = reportToText(report, meta, info);
+    expect(text).toContain('- [높음] **길이** — 영상이 조금 길다');
+    expect(text).toContain('- [중간] **자막** — 자막이 없다');
+    expect(text).toContain('- [낮음] **인트로** — 인트로가 길다');
+  });
+
+  it('"개선점"이라는 표현을 쓰지 않는다', () => {
+    const text = reportToText(report, meta, info);
+    expect(text).not.toContain('개선점');
   });
 
   it('잘못된 날짜는 원본 문자열로 폴백한다', () => {
